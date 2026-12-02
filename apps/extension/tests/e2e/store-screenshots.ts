@@ -87,9 +87,6 @@ const RENDER_SCALE = FULL_SIZE.width / STORE_SIZE.width;
 /** The store crop's window, in frame pixels: one render pixel per output pixel, so a 12 px popup label lands at 24 px. */
 const WINDOW = { width: STORE_SIZE.width / RENDER_SCALE, height: STORE_SIZE.height / RENDER_SCALE };
 
-/** Chrome's popup cap, fixed in popup/index.html; the width is auto within the bounds set there, measured per scene. */
-const POPUP_HEIGHT = 600;
-
 /** The popup card's corners, in frame pixels. */
 const CORNER_RADIUS = 14;
 
@@ -272,23 +269,33 @@ async function openPopup(view: View): Promise<Page> {
   return page;
 }
 
-/** The width Chrome gives the action popup, measured on this Chromium's native popup (chrome.action.openPopup, read over CDP):
- *  every view opens at the lower bound, 600 px. Text wraps and truncates at the lower bound rather than widen the popup.
- *    content fits the lower bound  -> the lower bound
- *    content overflows it          -> its scroll width, capped at the upper bound */
-async function chromeWidth(page: Page): Promise<number> {
-  const bounds = await page.evaluate(() => {
-    const style = getComputedStyle(document.body);
-    return { min: parseFloat(style.minWidth), max: parseFloat(style.maxWidth) };
+/** The size Chrome gives the action popup: the document's min-content width, which popup/index.html pins on body, by
+ *  body's height. The 400-character word is the negative control: a body left to its content widened the popup to
+ *  that word's width, and the measurement is taken at whatever viewport the page opened with. */
+async function popupSize(page: Page): Promise<{ width: number; height: number }> {
+  const measured = await page.evaluate(() => {
+    const html = document.documentElement;
+    const minContentWidth = () => {
+      html.style.width = "min-content";
+      const width = html.getBoundingClientRect().width;
+      html.style.width = "";
+      return width;
+    };
+    const plain = minContentWidth();
+    const probe = document.body.appendChild(document.createElement("p"));
+    probe.textContent = "x".repeat(400);
+    const withWord = minContentWidth();
+    probe.remove();
+    return { plain, withWord, height: parseFloat(getComputedStyle(document.body).height) };
   });
-  await page.setViewportSize({ width: bounds.min, height: POPUP_HEIGHT });
-  const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
-  return Math.min(Math.max(scrollWidth, bounds.min), bounds.max);
+  expect(measured.withWord, "a long unbreakable word does not widen the popup").toBe(
+    measured.plain,
+  );
+  return { width: measured.plain, height: measured.height };
 }
 
-/** Sizes the page as Chrome sizes the action popup, whose width follows its content. Late reads and the bundled
- *  typefaces' swap-in each reflow the view, staling any width, scroll or box taken before them.
- *    view's reads answered (VIEW_READY) -> faces loaded -> held still -> resized to chromeWidth -> held still again */
+/** Sizes the page as Chrome sizes the action popup. Late reads and the bundled typefaces' swap-in each reflow the
+ *  view, staling any scroll or box taken before them, so the page is held still before and after. */
 async function fitPopup(page: Page, view: View): Promise<void> {
   for (const ready of VIEW_READY[view](page)) await ready.waitFor();
   await page.evaluate(async () => {
@@ -296,10 +303,15 @@ async function fitPopup(page: Page, view: View): Promise<void> {
     await document.fonts.ready;
   });
   await heldStill(page);
-  await page.setViewportSize({ width: await chromeWidth(page), height: POPUP_HEIGHT });
+
+  const pinned = await popupSize(page);
+  await page.setViewportSize(pinned);
   await heldStill(page);
-  const height = await page.evaluate(() => document.documentElement.getBoundingClientRect().height);
-  expect(height, "the popup card is POPUP_HEIGHT tall").toBe(POPUP_HEIGHT);
+
+  const card = await boxOf(page.locator("html"));
+  expect({ width: card.width, height: card.height }, "the popup card is the pinned size").toEqual(
+    pinned,
+  );
 }
 
 async function heldStill(page: Page): Promise<void> {
@@ -448,7 +460,7 @@ function favoritesChip(page: Page) {
 }
 
 /** The window starts at the language select's bottom border and ends, below the picker, above the Keyboard shortcuts heading.
- *  Preferences is narrower than the window, so the crop shows the popup's whole width, sidebar and card headings included. */
+ *  The popup is the window's width, so the crop shows the popup's whole width, sidebar and card headings included. */
 async function pickerFocus(page: Page): Promise<Focus> {
   const language = await boxOf(languageSelect(page));
   const trigger = await boxOf(
@@ -812,8 +824,8 @@ async function expectJpeg(path: string, size: { width: number; height: number })
   });
 }
 
-/** Content wider than the popup fitPopup sized fails here: Chrome would have widened the popup since, so the shot would not be it.
- *  A popup narrower than the window is shown whole: the window centers on the card, not on the focus. */
+/** Content wider than the pinned popup fails here: it would scroll inside the card, so the shot would not show it whole.
+ *  A popup no wider than the window is shown whole: the window centers on the card, not on the focus. */
 async function capturePopup(
   page: Page,
   name: ScreenshotScene,
