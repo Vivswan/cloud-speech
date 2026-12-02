@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Cloud Speech</title>
     <style>
-      /* Action popups size themselves to their content. Width is auto within
-         bounds; height must be definite: popup height and content height
-         depend on each other, and letting them negotiate produces clipped,
-         half-rendered layouts. 600px is Chrome's own popup cap in
-         device-independent pixels, so at 200% page zoom the viewport is
-         300 CSS px: body scrolls rather than clipping the lower half. */
+      /* Action popups size themselves to their content, so both sides are
+         pinned here and nothing in the view can move them. 600px is Chrome's
+         popup height cap in device-independent pixels, so at 200% page zoom
+         the viewport is 300 CSS px: body scrolls rather than clipping the
+         lower half. 640px is the store screenshots' crop window, which shows
+         the popup whole (tests/e2e/store-screenshots.ts). */
       html,
       body,
       #root {
@@ -19,8 +19,7 @@
         height: 600px;
       }
       body {
-        min-width: 600px;
-        max-width: 800px;
+        width: 640px;
         overflow: auto;
       }
       /* Pre-CSS paint: match the OS scheme until main.tsx applies the saved

@@ -48,7 +48,7 @@ Cloud Speech: Turn highlighted text into natural speech with Amazon Polly, Azure
 
 ### Decisions kept on purpose
 
-- Locked UI: Classic look, auto-width popup, accordion Settings, chips-and-search VoicePicker with preview and favorites, no recents.
+- Locked UI: Classic look, fixed-size popup (pinned in `apps/extension/src/entrypoints/popup/index.html`, never sized by its content), accordion Settings, chips-and-search VoicePicker with preview and favorites, no recents.
 - Every user-facing string exists in all four locales (`apps/extension/src/locales/`).
 - Voice composite keys are `providerId:voiceId` (`apps/extension/src/lib/settings/voice-key.ts`).
 - `packages/*` gains shared code only when a second consumer exists.

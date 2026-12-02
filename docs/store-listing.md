@@ -198,9 +198,8 @@ How they are made (`apps/extension/tests/e2e/store-screenshots.ts`, run through 
 
 The popup:
 
-- **One composition per scene,** rendered at device scale 2 (2560 x 1600): the popup keeps its real layout, 600 px tall (Chrome's popup cap) and as wide as Chrome opens it.
-- **Its width:** Chrome lays the popup out at the lower bound `apps/extension/src/entrypoints/popup/index.html` puts on body and widens it only when the content overflows that, up to the upper bound; it does not widen it to the content's preferred width.
-- **Measured** on the native popup of the Chromium the renderer runs in, every view opens at the lower bound, 600 px. The renderer sizes each scene the same way, after the view has filled in and again after a scene changes it.
+- **One composition per scene,** rendered at device scale 2 (2560 x 1600): the popup keeps its real layout at the size `apps/extension/src/entrypoints/popup/index.html` pins on body, the store window's width by Chrome's popup height cap.
+- **Pinned, not measured:** an action popup sizes itself to its content, so the renderer sizes every scene to the pinned size, after the view has filled in and again after a scene changes it, and fails a scene whose intrinsic width changes when a long unbreakable word is added, the sign that content still sizes the popup.
 - **Overflow fails:** a scene whose content overflows its popup when it is captured fails.
 - **The backdrop:** the popup is centered on a plain background with a drop shadow. That render is the `-2x.jpg` file.
 
@@ -210,12 +209,12 @@ The store crop, a focus crop of the same render:
 - **Nothing is scaled:** a focus that does not fit the window fails the scene, and so does a window that would leave the composition, instead of being moved back in.
 - **Past the popup's top or bottom edge,** a window shows at least 12 px of the background there, so the edge and its corners read as the popup's.
 - **Neither edge cuts through a line of text** anywhere across the window, the sidebar included: a window edge through a line of text fails the scene.
-- **The popup is narrower than the window,** so every popup crop shows its whole width, the window centered on it, with 20 px of background at each side.
+- **The popup is the window's width,** so every popup crop shows its whole width, the window flush with the popup's sides.
 
 The files:
 
 - **JPEG** at quality 92 with 4:4:4 chroma (no color fringing on text) through mozjpeg. Light theme unless noted.
-- **The script exits non-zero** when a scene fails, the popup is not 600 px tall or its content overflows its width when captured, a focus does not fit the store window or its window leaves the composition, or a written file is not an RGB JPEG of its set's size.
+- **The script exits non-zero** when a scene fails, the popup is not its pinned size or its content overflows its width when captured, a focus does not fit the store window or its window leaves the composition, or a written file is not an RGB JPEG of its set's size.
 - **The names:** `SCREENSHOT_SCENES` in `packages/store-screenshots/src/index.ts` lists the scenes in file order; `storeFile` and `fullFile` there give each scene's store file and whole composition.
 
 What each store crop shows, and how the script stages it:
