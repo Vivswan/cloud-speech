@@ -50,7 +50,8 @@ export interface LinterReport {
 interface AddonsLinter {
   createInstance(options: {
     config: {
-      // biome-ignore lint/style/useNamingConvention: yargs names the positionals `_`, here the directory to lint
+      /** The directory to lint, as the one positional argument. */
+      // biome-ignore lint/style/useNamingConvention: `_` is the name yargs gives its positionals
       _: string[];
 
       /** The linter's own logging; "fatal" keeps it out of the check's output. */
