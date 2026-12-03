@@ -378,11 +378,11 @@ Check that they read Public, all regions, free (what they showed at the last che
 
 **Pipeline** (`.github/workflows/update-release.yml`, "Publish to the Chrome Web Store" step):
 
-The listing receives every release zip via `wxt submit` against Chrome Web Store API v2 (v1.1 stopped on 2026-10-15), authenticated as a service account; former Polly for Chrome users got Cloud Speech as a normal update, so the listing ID secret keeps the Polly name.
+The listing receives every release zip via `wxt submit` against Chrome Web Store API v2 (v1.1 stopped on 2026-10-15), authenticated as a service account.
 
 1. Google Cloud console (`https://console.cloud.google.com/`): create or pick a project, enable the "Chrome Web Store API", then under IAM & Admin > Service Accounts create a service account with no roles and download a JSON key for it (`https://developer.chrome.com/docs/webstore/service-accounts`).
 2. Developer Dashboard (`https://chrome.google.com/webstore/devconsole/`): under Account, add the service account's email; a publisher takes one service account. The publisher ID is the path segment after `devconsole/` once the right publisher is selected, also shown under Publisher > Settings.
-3. Add the repository secrets `CWS_PUBLISHER_ID`, `CWS_SERVICE_ACCOUNT_CLIENT_EMAIL` (the key file's `client_email`), `CWS_SERVICE_ACCOUNT_PRIVATE_KEY` (its `private_key`, stored with real newlines, which `jq -r .private_key key.json` prints), and `CWS_EXTENSION_ID_POLLY` (`kdcbeehimalgmeoeajnflggejlemclnn`). With none of them set the step skips with a notice and the zip is only attached to the GitHub release; with some set and some empty it fails rather than skip.
+3. Add the repository secrets `CWS_PUBLISHER_ID`, `CWS_SERVICE_ACCOUNT_CLIENT_EMAIL` (the key file's `client_email`), `CWS_SERVICE_ACCOUNT_PRIVATE_KEY` (its `private_key`, stored with real newlines, which `jq -r .private_key key.json` prints), and `CWS_EXTENSION_ID` (`kdcbeehimalgmeoeajnflggejlemclnn`). With none of them set the step skips with a notice and the zip is only attached to the GitHub release; with some set and some empty it fails rather than skip.
 
 ## 2. addons.mozilla.org: Cloud Speech
 

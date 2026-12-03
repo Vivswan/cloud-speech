@@ -11,8 +11,8 @@ import { facePackageFile, facePath, TYPEFACES } from "./src/lib/ui/fonts";
 
 /**
  * One build per browser.
- *   chrome   one zip for the Chrome Web Store "Cloud Speech" listing (update-release.yml), the
- *            original Polly listing renamed in place (CHROME_LISTING_ID in @cloud-speech/constants).
+ *   chrome   one zip for the Chrome Web Store "Cloud Speech" listing (update-release.yml;
+ *            CHROME_LISTING_ID in @cloud-speech/constants).
  *   firefox  MV3 event page for addons.mozilla.org; no offscreen API there, so audio plays in the
  *            background page (src/lib/audio/audio-host.ts).
  */
