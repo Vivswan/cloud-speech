@@ -30,7 +30,3 @@ export function logError(label: string, error: unknown): void {
 export function logWarning(label: string, error: unknown): void {
   console.warn(`${label}: ${failureLine(error)}`);
 }
-
-export function logInfo(message: string): void {
-  console.log(message);
-}

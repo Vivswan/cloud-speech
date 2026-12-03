@@ -120,6 +120,17 @@ describe("upgradeSettingsBlob", () => {
     expect(() => upgradeSettingsBlob({ schemaVersion: 5 }, ladder)).toThrow("schema v5 > v4");
   });
 
+  it("hands a blob below the floor to salvage untouched, never climbed", () => {
+    const never: SettingsMigration = {
+      description: "must not run",
+      up: () => {
+        throw new Error("climbed a blob from below the floor");
+      },
+    };
+    const blob = fixtureBlob(fixtures.find((f) => f.version === 1)?.text ?? "");
+    expect(upgradeSettingsBlob(blob, { firstVersion: 2, steps: [never] })).toBe(blob);
+  });
+
   it.each(olderFixtures.map((f) => [f.file, f] as const))(
     `%s chains to exactly ${CURRENT_FILE}, strict-parsing`,
     (_file, fixture) => {
@@ -139,44 +150,11 @@ describe("upgradeSettingsBlob", () => {
   );
 });
 
-describe("retiring the bottom rung: the fixture tests guard the floor", () => {
-  const v1 = () => fixtureBlob(fixtures.find((f) => f.version === 1)?.text ?? "");
-
-  it("a blob below the floor is handed to salvage untouched, never climbed", () => {
-    const never: SettingsMigration = {
-      description: "must not run",
-      up: () => {
-        throw new Error("climbed a blob from below the floor");
-      },
-    };
-    const blob = v1();
-    expect(upgradeSettingsBlob(blob, { firstVersion: 2, steps: [never] })).toBe(blob);
-  });
-
-  it("dropping the first step and raising the floor lands fixture v1 on the current fixture", () => {
-    expectLandsOnCurrent(
-      upgradeSettingsBlob(v1(), { firstVersion: 1, steps: [perProviderCredentials] }),
-    );
-  });
-
-  it("dropping the first step without raising the floor fails the same landing check", () => {
-    const upgraded = upgradeSettingsBlob(v1(), {
-      firstVersion: 0,
-      steps: [perProviderCredentials],
-    });
-    expect(() => expectLandsOnCurrent(upgraded)).toThrow();
-  });
-});
-
 describe("every step is idempotent on its own output", () => {
   it.each(MIGRATIONS.map((step, index) => [FIRST_VERSION + index, step] as const))(
     "the step away from v%i on its fixture",
     (version, step) => {
-      // Version 0 is the flat keys; every other version has a fixture blob.
-      const input: unknown =
-        version === 0
-          ? { accessKeyId: "AKIA", secretAccessKey: "s", region: "us-east-1", speed: "1.5" }
-          : fixtureBlob(fixtures.find((f) => f.version === version)?.text ?? "");
+      const input = fixtureBlob(fixtures.find((f) => f.version === version)?.text ?? "");
       const once = step.up(input);
       expect(peekSchemaVersion(once)).toBe(version + 1);
       expect(step.up(once)).toEqual(once);

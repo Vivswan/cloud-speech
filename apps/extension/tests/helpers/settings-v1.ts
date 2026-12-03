@@ -1,7 +1,7 @@
 import { EXTENSION_LOCALE_IDS } from "@cloud-speech/constants";
 import fc from "fast-check";
 import { isRecord } from "@/lib/messaging/record";
-import type { SettingsV1 } from "@/migrations/flat-keys-to-settings-object";
+import type { SettingsV1 } from "@/migrations/per-provider-credentials";
 import { PROVIDER_IDS } from "@/providers/types";
 
 // Arbitrary v1 blobs, mirroring the FROZEN SettingsV1 shape (never the live

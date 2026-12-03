@@ -21,11 +21,11 @@ import {
   voiceIssuesItem,
 } from "@/lib/settings/storage";
 import { runStartupMigrations } from "@/migrations";
-import type { SettingsV1 } from "@/migrations/flat-keys-to-settings-object";
 import { SETTINGS_VERSION } from "@/migrations/ladder";
 import {
   nestVoiceIssues,
   perProviderCredentials,
+  type SettingsV1,
   splitVoiceIssueKey,
 } from "@/migrations/per-provider-credentials";
 import { getProvider } from "@/providers";
