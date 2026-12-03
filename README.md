@@ -16,7 +16,7 @@ Turn highlighted text on any web page into natural speech with your own cloud TT
 
 ## Store listings
 
-One Chrome build goes to the Chrome Web Store and a separate Firefox build to addons.mozilla.org. [docs/store-listing.md](docs/store-listing.md) owns both listings: their IDs, their copy, and the Polly for Chrome rename.
+One Chrome build goes to the Chrome Web Store and a separate Firefox build to addons.mozilla.org. [docs/store-listing.md](docs/store-listing.md) owns both listings: their IDs and their copy.
 
 ## Development
 
