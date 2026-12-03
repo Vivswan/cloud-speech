@@ -53,6 +53,9 @@ const STOCK_MESSAGE: Record<FailureKind, MessageKey> = {
   unknown: "errors.unknown_message",
 };
 
+const DETAIL_WITHHELD =
+  "[detail withheld: settings could not be read, so credentials could not be redacted from it]";
+
 interface Attribution {
   provider?: TtsProvider;
   description: ErrorDescription;
@@ -164,14 +167,15 @@ export function describeFailure(error: unknown, context: FailureContext = {}): E
  *  as a whole token; see configuredSpans in lib/errors/redaction.ts).
  *
  *  fix link carrying a value  -> dropped; blanked, it would lead nowhere
- *  settings unreadable        -> the shape-redacted payload is what the user sees
+ *  settings unreadable        -> the words as they are, the detail replaced by DETAIL_WITHHELD:
+ *                                shape alone misses a short key, and the detail travels to the bug report
  */
 async function withoutCredentials(described: DescribedFailure): Promise<ErrorPayload> {
   let settings: Settings;
   try {
     settings = await getSettings();
   } catch {
-    return payloadOf(described);
+    return { ...described.words, detail: DETAIL_WITHHELD };
   }
   const configured = providerList.map(
     (provider) => [provider, credentialsFor(settings, provider.id)] as const,

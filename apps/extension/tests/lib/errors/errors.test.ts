@@ -652,4 +652,39 @@ describe("surfaceError", () => {
       }),
     });
   });
+
+  // Settings unreadable leaves no configured values to blank, and the shape rules alone miss a short
+  // key (above), so the raw detail would travel from Details into the bug report.
+  it("withholds the detail when settings cannot be read, so a key the shape rules miss never reaches the bug report", async () => {
+    fakeBrowser.reset();
+    Object.assign(fakeBrowser.tabs, { query: vi.fn(async () => []) });
+    const toPopup = vi.spyOn(fakeBrowser.runtime, "sendMessage").mockResolvedValue(undefined);
+    const apiKey = "short-secret-123";
+    await seedSettings({
+      ...DEFAULT_SETTINGS,
+      ...withProviderPrefs(DEFAULT_SETTINGS, "custom", {
+        credentials: { baseUrl: "https://tts.example/v1", apiKey },
+      }),
+    });
+    const unreadable = new Error("storage unavailable");
+    vi.spyOn(fakeBrowser.storage.local, "get").mockRejectedValue(unreadable);
+    vi.spyOn(fakeBrowser.storage.sync, "get").mockRejectedValue(unreadable);
+    const error = http("custom", 401, `Rejected credential ${apiKey}`);
+    expect(describeFailure(error).detail).toContain(apiKey);
+
+    await surfaceError(error);
+
+    expect(toPopup).toHaveBeenCalledExactlyOnceWith({
+      to: "popup",
+      id: "backgroundError",
+      payload: {
+        title: TITLE,
+        message:
+          "Your OpenAI-compatible key was rejected. Check it in Settings, or pick a voice from another provider.",
+        detail: expect.stringMatching(/^\[detail withheld: /),
+        providerId: "custom",
+      },
+    });
+    expect(JSON.stringify(toPopup.mock.calls)).not.toContain(apiKey);
+  });
 });

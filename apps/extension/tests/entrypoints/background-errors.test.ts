@@ -275,7 +275,7 @@ describe("background failure notices", () => {
       expect(await surfaced()).toEqual({
         title: "settings.validation_unknown_title",
         message: "errors.unknown_message[|]",
-        detail: "Error: Access to storage is not allowed from this context",
+        detail: expect.stringMatching(/^\[detail withheld: /),
       });
     } finally {
       get.mockRestore();
