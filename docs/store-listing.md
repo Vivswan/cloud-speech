@@ -81,7 +81,7 @@ HOW IT WORKS
 3. Highlight text on any page, then right-click > Read aloud, or press Ctrl+Shift+S (Command+Shift+S on Mac).
 
 FEATURES
-- Providers: Amazon Polly, Azure Speech, Google Cloud TTS, OpenAI, and OpenAI-compatible servers (Groq, DeepInfra, LiteLLM, LocalAI, Speaches, and others)
+- Works with the four cloud providers above and with any OpenAI-compatible server, hosted or self-hosted
 - One voice picker for all providers: search, filter by language, preview any voice before selecting it, star your favorites
 - Read aloud from the context menu (normal, 1.5x, 2x speed), the keyboard shortcut, or the popup Sandbox
 - Mini-player: play/pause, back and forward 15 seconds, live speed control
@@ -98,7 +98,8 @@ YOUR KEYS, YOUR DATA
 - The other providers you gave credentials to are contacted only when you click Save & test (a short validation request and a voice check), when you preview one of their voices (a built-in sample sentence), and, while enabled, when their voice list is fetched (OpenAI's list is built in, and a voice list you type for an OpenAI-compatible server is used as is, so neither is asked). No other provider is contacted.
 - The four named cloud providers are HTTPS-only; an OpenAI-compatible server URL you type yourself may be plain http, in which case your key and text travel unencrypted to that server.
 - No analytics, no tracking, no servers of ours. The source code is public.
-- Feedback > Report a bug opens a GitHub new-issue page in a new tab with the bug form's version, listing, environment, and provider fields prefilled from the URL (extension version, install source, browser with its version such as "Chrome 1xx...", and selected provider name), so GitHub sees them when the page opens. A value the extension does not know, such as the provider before you pick a voice, is left blank. You can edit everything before submitting.
+- Feedback > Report a bug opens GitHub's new-issue page in a new tab. Its fields travel in the page address, so GitHub receives them as the page opens, before anything is submitted. On the form you can change them and leave the optional ones out; submitting creates a public report.
+- The prefilled fields: the extension version, the install source, browser information derived from the user-agent string, when it carries a version (such as "Chrome 1xx..."), and, if the popup recorded a failed request (such as a read, a preview, or a download), that error with credentials redacted and, when known, its provider.
 - Feedback > Request a feature opens the feature form with nothing prefilled.
 - Feedback > Leave a review opens this listing's review page on the store.
 - Privacy policy: https://vivswan.github.io/cloud-speech/privacy/
@@ -112,8 +113,8 @@ SETUP GUIDES
 - Azure Speech: https://vivswan.github.io/cloud-speech/setup/azure/
 - Google Cloud TTS: https://vivswan.github.io/cloud-speech/setup/google/
 - OpenAI: https://vivswan.github.io/cloud-speech/setup/openai/
-- OpenAI-compatible services (Groq, DeepInfra, LiteLLM): https://vivswan.github.io/cloud-speech/setup/custom/
-- Any other model (LiteLLM proxy, self-hosted LocalAI or Speaches): https://vivswan.github.io/cloud-speech/setup/local/
+- OpenAI-compatible services: https://vivswan.github.io/cloud-speech/setup/custom/
+- Self-hosted or proxied models: https://vivswan.github.io/cloud-speech/setup/local/
 
 SUPPORT
 - Troubleshooting: https://vivswan.github.io/cloud-speech/troubleshooting/
@@ -126,7 +127,7 @@ Cloud Speech is the same extension, renamed. Amazon Polly is still fully support
 
 **Category**: Accessibility.
 
-**Language**: English. (The package ships en, hi, zh_CN, zh_TW; add store translations only when you have the text for them.)
+**Language**: English, with Hindi, Simplified Chinese, and Traditional Chinese descriptions under "Store translations" below. Paste each into its language in the dashboard's Store listing tab: the store compares the languages with one another and warns about inconsistencies, which its policies may treat as misleading metadata.
 
 | Field        | Value                                                                                                                                                                                                                                                                   |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -286,6 +287,175 @@ What each store crop shows, and how the script stages it:
     **Staging:** Preferences scrolled to its end; the window starts in the gap above the Audio format heading.
 
 **Promo tiles** (optional): small 440 x 280, marquee 1400 x 560. Use the current 128 px icon plus the summary line.
+
+### Store translations
+
+The description above in the three other languages the package ships. The store holds one description per language and compares them with one another, so all four carry the same sections, bullets, and links, and a change to the English block changes the three below in the same PR. Quoted UI labels are the extension's own strings for that language (`apps/extension/src/locales/<locale>.yml`).
+
+**Hindi** (`hi`):
+
+```text
+Cloud Speech किसी भी चयनित (हाइलाइट किए गए) टेक्स्ट को आपकी चुनी हुई क्लाउड आवाज़ में पढ़कर सुनाता है। Amazon Polly, Azure Speech, Google Cloud Text-to-Speech, OpenAI या किसी भी OpenAI-संगत सर्वर के लिए अपनी API कुंजी लाएँ। एक्सटेंशन का अपना कोई सर्वर नहीं है: यह केवल उन्हीं प्रदाताओं से बात करता है जिनके क्रेडेंशियल आपने दिए हैं, आपका टेक्स्ट केवल उसी प्रदाता को जाता है जिसकी आवाज़ आपने चुनी है, और आपकी कुंजियाँ आपके ब्राउज़र प्रोफ़ाइल में संग्रहीत रहती हैं (सिंक चालू रहने पर, जो डिफ़ॉल्ट है, आपके ब्राउज़र खाते के ज़रिए सिंक होती हैं); वे एक्सटेंशन के लेखक को कभी नहीं भेजी जातीं।
+
+यह कैसे काम करता है
+1. सेटिंग्स में अपने क्रेडेंशियल से एक या अधिक प्रदाता जोड़ें। "सहेजें और जाँचें" उन्हें जाँचता है।
+2. प्राथमिकताएँ में एक आवाज़ चुनें। सभी जुड़े प्रदाताओं की हर आवाज़ एक ही खोजने योग्य चयनकर्ता में है, प्रदाता के टैग के साथ।
+3. किसी भी पेज पर टेक्स्ट चुनें, फिर राइट-क्लिक > "पढ़कर सुनाएँ", या Ctrl+Shift+S दबाएँ (Mac पर Command+Shift+S)।
+
+विशेषताएँ
+- ऊपर बताए चारों क्लाउड प्रदाताओं और किसी भी OpenAI-संगत सर्वर के साथ काम करता है, होस्टेड हो या स्व-होस्टेड
+- सभी प्रदाताओं के लिए एक ही आवाज़ चयनकर्ता: खोजें, भाषा के अनुसार फ़िल्टर करें, चुनने से पहले किसी भी आवाज़ का पूर्वावलोकन सुनें, अपनी पसंदीदा आवाज़ों को स्टार करें
+- संदर्भ मेनू (सामान्य, 1.5x, 2x गति), कीबोर्ड शॉर्टकट या पॉपअप के सैंडबॉक्स से पढ़कर सुनाएँ
+- मिनी-प्लेयर: चलाएँ/रोकें, 15 सेकंड पीछे और आगे, लाइव गति नियंत्रण
+- किसी भी चयन को MP3 फ़ाइल के रूप में डाउनलोड करें: राइट-क्लिक > "ऑडियो डाउनलोड करें", या Ctrl+Shift+E (Mac पर Command+Shift+E)
+- गति, पिच, वॉल्यूम गेन और बोलने की शैली, जहाँ चुनी हुई आवाज़ इनका समर्थन करती है
+- लंबे चयन अपने आप टुकड़ों में बाँटे जाते हैं और फिर जोड़ दिए जाते हैं
+- इंटरफ़ेस अंग्रेज़ी, हिंदी, सरलीकृत चीनी और पारंपरिक चीनी में
+- हल्की, गहरी या सिस्टम थीम
+- अपनी सेटिंग्स को JSON फ़ाइल के रूप में निर्यात और आयात करें
+
+आपकी कुंजियाँ, आपका डेटा
+- क्रेडेंशियल आपके ब्राउज़र प्रोफ़ाइल में संग्रहीत रहते हैं। सिंक चालू रहने पर (डिफ़ॉल्ट) ब्राउज़र उन्हें आपके ब्राउज़र खाते के ज़रिए सिंक करता है; उन्हें केवल इसी डिवाइस पर रखने के लिए सेटिंग्स > सिंक में इसे बंद करें। वे एक्सटेंशन के लेखक को कभी नहीं भेजे जाते।
+- चयनित टेक्स्ट सीधे केवल उसी प्रदाता को भेजा जाता है जिसकी आवाज़ आपने चुनी है, आपके अपने क्रेडेंशियल के साथ।
+- जिन अन्य प्रदाताओं के क्रेडेंशियल आपने दिए हैं, उनसे संपर्क केवल तब होता है जब आप "सहेजें और जाँचें" पर क्लिक करते हैं (एक छोटा सत्यापन अनुरोध और एक आवाज़ जाँच), जब आप उनकी किसी आवाज़ का पूर्वावलोकन सुनते हैं (एक अंतर्निहित नमूना वाक्य), और, सक्षम रहते हुए, जब उनकी आवाज़ सूची लाई जाती है (OpenAI की सूची अंतर्निहित है, और OpenAI-संगत सर्वर के लिए आपकी टाइप की हुई आवाज़ सूची जस की तस उपयोग होती है, इसलिए इन दोनों से नहीं पूछा जाता)। किसी अन्य प्रदाता से संपर्क नहीं किया जाता।
+- चारों नामित क्लाउड प्रदाता केवल HTTPS पर काम करते हैं; आपके द्वारा स्वयं टाइप किया गया OpenAI-संगत सर्वर URL सादा http हो सकता है, ऐसे में आपकी कुंजी और टेक्स्ट उस सर्वर तक बिना एन्क्रिप्शन के जाते हैं।
+- कोई एनालिटिक्स नहीं, कोई ट्रैकिंग नहीं, हमारा कोई सर्वर नहीं। स्रोत कोड सार्वजनिक है।
+- प्रतिक्रिया > "बग रिपोर्ट करें" एक नए टैब में GitHub का नया-इश्यू पेज खोलता है। उसके फ़ील्ड पेज के पते में जाते हैं, इसलिए पेज खुलते ही, कुछ भी सबमिट करने से पहले, GitHub उन्हें पा लेता है। फ़ॉर्म में आप उन्हें बदल सकते हैं और वैकल्पिक फ़ील्ड छोड़ सकते हैं; सबमिट करने पर सार्वजनिक रिपोर्ट बनती है।
+- पहले से भरे फ़ील्ड: एक्सटेंशन का संस्करण, इंस्टॉल स्रोत, यूज़र-एजेंट स्ट्रिंग से निकाली गई ब्राउज़र जानकारी, जब उसमें संस्करण हो (जैसे "Chrome 1xx..."), और यदि पॉपअप ने कोई विफल अनुरोध दर्ज किया था (जैसे कोई पढ़ना, पूर्वावलोकन या डाउनलोड) तो वह त्रुटि, जिसमें से क्रेडेंशियल हटा दिए गए हों, और जब ज्ञात हो, उसका प्रदाता।
+- प्रतिक्रिया > "सुविधा / प्रदाता का अनुरोध करें" सुविधा फ़ॉर्म खोलता है, जिसमें कुछ भी पहले से भरा नहीं होता।
+- प्रतिक्रिया > "समीक्षा लिखें" स्टोर पर इस लिस्टिंग का समीक्षा पेज खोलता है।
+- गोपनीयता नीति: https://vivswan.github.io/cloud-speech/privacy/
+
+मूल्य
+- यह एक्सटेंशन व्यक्तियों के लिए और छोटे संगठनों के आंतरिक उपयोग के लिए निःशुल्क है (Individual and Small Organization License, रिपॉज़िटरी में LICENSE.md)। आप जितना उपयोग करते हैं उसका भुगतान अपने प्रदाता को करते हैं; अधिकांश प्रदाताओं के पास निःशुल्क स्तर है।
+- तुलना और सुझाव: https://vivswan.github.io/cloud-speech/pricing/
+
+सेटअप गाइड
+- Amazon Polly: https://vivswan.github.io/cloud-speech/setup/polly/
+- Azure Speech: https://vivswan.github.io/cloud-speech/setup/azure/
+- Google Cloud TTS: https://vivswan.github.io/cloud-speech/setup/google/
+- OpenAI: https://vivswan.github.io/cloud-speech/setup/openai/
+- OpenAI-संगत सेवाएँ: https://vivswan.github.io/cloud-speech/setup/custom/
+- स्व-होस्टेड या प्रॉक्सी किए गए मॉडल: https://vivswan.github.io/cloud-speech/setup/local/
+
+सहायता
+- समस्या निवारण: https://vivswan.github.io/cloud-speech/troubleshooting/
+- बग और सुविधा अनुरोध: https://github.com/vivswan/cloud-speech/issues
+- स्रोत कोड: https://github.com/vivswan/cloud-speech
+
+पहले POLLY FOR CHROME
+Cloud Speech वही एक्सटेंशन है, नए नाम के साथ। Amazon Polly अब भी पूरी तरह समर्थित है, और Polly for Chrome की सेटिंग्स अपडेट के साथ स्थानांतरित कर दी गईं।
+```
+
+**Simplified Chinese** (`zh_CN`):
+
+```text
+Cloud Speech 会用你选择的云端语音朗读任何选中的文字。自带你自己的 API 密钥, 可用于 Amazon Polly, Azure Speech, Google Cloud Text-to-Speech, OpenAI, 或任何兼容 OpenAI 的服务器。扩展没有自己的服务器: 它只与你提供了凭据的服务商通信, 你的文字只会发送给你所选语音所属的那一家, 你的密钥保存在浏览器配置文件中 (同步开启时, 即默认设置, 会通过你的浏览器账号同步), 绝不会发送给扩展作者。
+
+工作方式
+1. 在"设置"中用你自己的凭据连接一个或多个服务商。"保存并测试"会检查它们。
+2. 在"偏好设置"中选择一个语音。所有已连接服务商的全部语音都在同一个可搜索的选择器中, 并标注所属服务商。
+3. 在任意页面选中文字, 然后右键 > "朗读", 或按 Ctrl+Shift+S (Mac 上为 Command+Shift+S)。
+
+功能
+- 支持上述四家云服务商, 以及任何兼容 OpenAI 的服务器, 无论托管还是自托管
+- 一个选择器涵盖所有服务商的语音: 搜索, 按语言筛选, 选择前试听任意语音, 收藏喜欢的语音
+- 从右键菜单 (常速, 1.5x, 2x), 键盘快捷键, 或弹出窗口中的沙盒朗读
+- 迷你播放器: 播放/暂停, 后退和前进 15 秒, 实时调节语速
+- 将任意选中内容下载为 MP3 文件: 右键 > "下载音频", 或 Ctrl+Shift+E (Mac 上为 Command+Shift+E)
+- 语速, 音高, 音量增益和说话风格 (所选语音支持时)
+- 较长的选中内容会自动分段并重新拼接
+- 界面支持英语, 印地语, 简体中文和繁体中文
+- 浅色, 深色或跟随系统主题
+- 将你的设置导出和导入为 JSON 文件
+
+你的密钥, 你的数据
+- 凭据保存在你的浏览器配置文件中。同步开启时 (默认), 浏览器会通过你的浏览器账号同步它们; 在"设置" > "同步"中关闭即可只保留在本设备上。它们绝不会发送给扩展作者。
+- 选中的文字会使用你自己的凭据, 直接发送给你所选语音所属的那一家服务商。
+- 你提供了凭据的其他服务商, 只会在以下情况被联系: 你点击"保存并测试"时 (一次简短的验证请求和一次语音检查), 你试听它们的某个语音时 (一句内置示例), 以及在启用期间获取其语音列表时 (OpenAI 的列表是内置的, 你为兼容 OpenAI 的服务器输入的语音列表会按原样使用, 因此这两者都不会被询问)。不会联系任何其他服务商。
+- 四家具名云服务商仅使用 HTTPS; 你自己输入的兼容 OpenAI 的服务器 URL 可能是纯 http, 这种情况下你的密钥和文字会以未加密方式传到该服务器。
+- 没有分析, 没有跟踪, 没有我们自己的服务器。源代码公开。
+- "反馈" > "报告问题"会在新标签页打开 GitHub 的新建 issue 页面。它的字段随页面地址传送, 因此页面一打开, 在提交任何内容之前, GitHub 就已收到它们。在表单中你可以修改它们, 并省去可选字段; 提交后才会创建公开的报告。
+- 预填的字段: 扩展版本, 安装来源, 从用户代理字符串得出的浏览器信息 (含版本时, 如 "Chrome 1xx..."), 以及如果弹出窗口记录过失败的请求 (例如朗读, 试听或下载), 该错误 (已去除凭据) 及其服务商 (已知时)。
+- "反馈" > "请求功能 / 服务商"会打开功能表单, 不预填任何内容。
+- "反馈" > "留下评价"会打开本商店页面的评价页。
+- 隐私政策: https://vivswan.github.io/cloud-speech/privacy/
+
+价格
+- 本扩展对个人以及小型组织的内部使用免费 (Individual and Small Organization License, 见仓库中的 LICENSE.md)。你按用量向服务商付费; 大多数服务商提供免费额度。
+- 对比与建议: https://vivswan.github.io/cloud-speech/pricing/
+
+设置指南
+- Amazon Polly: https://vivswan.github.io/cloud-speech/setup/polly/
+- Azure Speech: https://vivswan.github.io/cloud-speech/setup/azure/
+- Google Cloud TTS: https://vivswan.github.io/cloud-speech/setup/google/
+- OpenAI: https://vivswan.github.io/cloud-speech/setup/openai/
+- 兼容 OpenAI 的服务: https://vivswan.github.io/cloud-speech/setup/custom/
+- 自托管或经代理的模型: https://vivswan.github.io/cloud-speech/setup/local/
+
+支持
+- 故障排除: https://vivswan.github.io/cloud-speech/troubleshooting/
+- 问题与功能请求: https://github.com/vivswan/cloud-speech/issues
+- 源代码: https://github.com/vivswan/cloud-speech
+
+前身为 POLLY FOR CHROME
+Cloud Speech 就是同一个扩展, 只是改了名字。Amazon Polly 仍然完全支持, Polly for Chrome 的设置已在更新时自动迁移。
+```
+
+**Traditional Chinese** (`zh_TW`):
+
+```text
+Cloud Speech 會用你選擇的雲端語音朗讀任何選取的文字。自備你自己的 API 金鑰, 可用於 Amazon Polly, Azure Speech, Google Cloud Text-to-Speech, OpenAI, 或任何相容 OpenAI 的伺服器。擴充功能沒有自己的伺服器: 它只與你提供了憑證的服務商通訊, 你的文字只會傳送給你所選語音所屬的那一家, 你的金鑰儲存在瀏覽器設定檔中 (同步開啟時, 即預設設定, 會透過你的瀏覽器帳號同步), 絕不會傳送給擴充功能作者。
+
+運作方式
+1. 在"設定"中用你自己的憑證連接一個或多個服務商。"儲存並測試"會檢查它們。
+2. 在"偏好設定"中選擇一個語音。所有已連接服務商的全部語音都在同一個可搜尋的選擇器中, 並標注所屬服務商。
+3. 在任意頁面選取文字, 然後按右鍵 > "朗讀", 或按 Ctrl+Shift+S (Mac 上為 Command+Shift+S)。
+
+功能
+- 支援上述四家雲端服務商, 以及任何相容 OpenAI 的伺服器, 無論託管還是自架
+- 一個選擇器涵蓋所有服務商的語音: 搜尋, 依語言篩選, 選擇前試聽任意語音, 收藏喜愛的語音
+- 從右鍵選單 (常速, 1.5x, 2x), 鍵盤快速鍵, 或彈出視窗中的沙盒朗讀
+- 迷你播放器: 播放/暫停, 後退和前進 15 秒, 即時調整語速
+- 將任意選取內容下載為 MP3 檔案: 右鍵 > "下載音訊", 或 Ctrl+Shift+E (Mac 上為 Command+Shift+E)
+- 語速, 音高, 音量增益和說話風格 (所選語音支援時)
+- 較長的選取內容會自動分段並重新拼接
+- 介面支援英文, 印地文, 簡體中文和繁體中文
+- 淺色, 深色或跟隨系統主題
+- 將你的設定匯出和匯入為 JSON 檔案
+
+你的金鑰, 你的資料
+- 憑證儲存在你的瀏覽器設定檔中。同步開啟時 (預設), 瀏覽器會透過你的瀏覽器帳號同步它們; 在"設定" > "同步"中關閉即可只保留在本裝置上。它們絕不會傳送給擴充功能作者。
+- 選取的文字會使用你自己的憑證, 直接傳送給你所選語音所屬的那一家服務商。
+- 你提供了憑證的其他服務商, 只會在以下情況被聯絡: 你點選"儲存並測試"時 (一次簡短的驗證請求和一次語音檢查), 你試聽它們的某個語音時 (一句內建範例), 以及在啟用期間取得其語音清單時 (OpenAI 的清單是內建的, 你為相容 OpenAI 的伺服器輸入的語音清單會按原樣使用, 因此這兩者都不會被詢問)。不會聯絡任何其他服務商。
+- 四家具名雲端服務商僅使用 HTTPS; 你自己輸入的相容 OpenAI 的伺服器 URL 可能是純 http, 這種情況下你的金鑰和文字會以未加密方式傳到該伺服器。
+- 沒有分析, 沒有追蹤, 沒有我們自己的伺服器。原始碼公開。
+- "意見回饋" > "回報問題"會在新分頁開啟 GitHub 的建立 issue 頁面。它的欄位隨頁面網址傳送, 因此頁面一開啟, 在送出任何內容之前, GitHub 就已收到它們。在表單中你可以修改它們, 並省去選填欄位; 送出後才會建立公開的回報。
+- 預先填入的欄位: 擴充功能版本, 安裝來源, 從使用者代理字串得出的瀏覽器資訊 (含版本時, 如 "Chrome 1xx..."), 以及如果彈出視窗記錄過失敗的請求 (例如朗讀, 試聽或下載), 該錯誤 (已去除憑證) 及其服務商 (已知時)。
+- "意見回饋" > "請求功能 / 服務商"會開啟功能表單, 不預填任何內容。
+- "意見回饋" > "留下評價"會開啟本商店頁面的評價頁。
+- 隱私權政策: https://vivswan.github.io/cloud-speech/privacy/
+
+價格
+- 本擴充功能對個人以及小型組織的內部使用免費 (Individual and Small Organization License, 見儲存庫中的 LICENSE.md)。你依用量向服務商付費; 大多數服務商提供免費額度。
+- 比較與建議: https://vivswan.github.io/cloud-speech/pricing/
+
+設定指南
+- Amazon Polly: https://vivswan.github.io/cloud-speech/setup/polly/
+- Azure Speech: https://vivswan.github.io/cloud-speech/setup/azure/
+- Google Cloud TTS: https://vivswan.github.io/cloud-speech/setup/google/
+- OpenAI: https://vivswan.github.io/cloud-speech/setup/openai/
+- 相容 OpenAI 的服務: https://vivswan.github.io/cloud-speech/setup/custom/
+- 自架或經代理的模型: https://vivswan.github.io/cloud-speech/setup/local/
+
+支援
+- 疑難排解: https://vivswan.github.io/cloud-speech/troubleshooting/
+- 問題與功能請求: https://github.com/vivswan/cloud-speech/issues
+- 原始碼: https://github.com/vivswan/cloud-speech
+
+前身為 POLLY FOR CHROME
+Cloud Speech 就是同一個擴充功能, 只是改了名字。Amazon Polly 仍然完全支援, Polly for Chrome 的設定已在更新時自動移轉。
+```
 
 ### Privacy tab
 
@@ -455,6 +625,7 @@ Build instructions are in README.md. Install Bun at the version pinned in .bun-v
 | Provider roster and display names                                                  | code                                  | `PROVIDER_IDS`, `PROVIDER_NAMES` in `packages/constants/src/index.ts`; credential fields in `apps/extension/src/providers/<id>.ts`                                                                                                                                                                   |
 | Context menu titles, UI strings quoted in justifications                           | code                                  | `apps/extension/src/locales/*.yml`                                                                                                                                                                                                                                                                   |
 | Description, category, support URL, official URL, screenshots, promo tiles         | dashboard only                        | this file, then the dashboard                                                                                                                                                                                                                                                                        |
+| Store description translations (CWS)                                               | dashboard only                        | "Store translations" under section 1 in this file, changed with the English block, then each language in the dashboard                                                                                                                                                                               |
 | Single purpose, permission justifications, remote code, data usage, certifications | dashboard only                        | this file, then the dashboard                                                                                                                                                                                                                                                                        |
 | Privacy policy text                                                                | website                               | `apps/web/src/pages/privacy.astro` (URL stays `/privacy/`)                                                                                                                                                                                                                                           |
 | Setup, pricing, troubleshooting URLs quoted in the description                     | website                               | `apps/web/src/pages/**` (paths are the page file names; `setup/custom/hosted/` and `setup/custom/local/` are redirects in `apps/web/astro.config.mts`)                                                                                                                                               |
