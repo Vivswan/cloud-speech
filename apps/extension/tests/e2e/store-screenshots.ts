@@ -1204,10 +1204,11 @@ interface ContextMenuScene {
   stop: string;
 }
 
-/** Elides the search item's quoted selection the way Chrome does, then puts the menus where a right-click at the end of the
- *  selection's last line opens them. Every other item is a fixed label, so one that still does not fit fails the scene: no scene ships clipped.
+/** Elides the search item's quoted selection the way Chrome does, then puts the menus just under the selection's first line,
+ *  inside the article's width. Every other item is a fixed label, so one that still does not fit fails the scene: no scene ships clipped.
  *    elision   -> graphemes off the selection's end, whole words where the language has them, then an ellipsis
- *    main menu -> hangs from the pointer, just under the selection's last line
+ *    main menu -> under the selection's first line and over the lines below it, so the focus is that line plus the menus
+ *                 whatever the language's line count
  *    submenu   -> beside the open item; both stay inside the article's width */
 async function placeMenus(page: Page): Promise<void> {
   const clipped = await page.evaluate(() => {
@@ -1238,14 +1239,13 @@ async function placeMenus(page: Page): Promise<void> {
       quoted.textContent = `${text}\u2026`;
     }
     const selection = node(".selection");
-    const lines = selection.getClientRects();
-    const last = lines[lines.length - 1] ?? selection.getBoundingClientRect();
+    const first = selection.getClientRects()[0] ?? selection.getBoundingClientRect();
     const main = node(".main-menu");
     const sub = node(".sub-menu");
     const open = node(".item.open");
     const right = selection.getBoundingClientRect().right;
-    main.style.left = `${Math.min(last.right - 24, right - main.offsetWidth - sub.offsetWidth + 6)}px`;
-    main.style.top = `${last.bottom + 2}px`;
+    main.style.left = `${Math.min(first.right - 24, right - main.offsetWidth - sub.offsetWidth + 6)}px`;
+    main.style.top = `${first.bottom + 2}px`;
     sub.style.left = `${main.offsetLeft + main.offsetWidth - 6}px`;
     sub.style.top = `${main.offsetTop + open.offsetTop - 6}px`;
     return [...document.querySelectorAll<HTMLElement>(".item")]
