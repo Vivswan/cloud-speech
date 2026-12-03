@@ -70,45 +70,84 @@ Pages that open in a new tab when the user clicks (every `browser.tabs.create` u
 
 **Summary**: taken from the manifest description (`extDescription` in `apps/extension/src/locales/en.yml`). Not editable in the dashboard.
 
-**Description** (limit 16000; this text is about 4500 chars):
+**Description** (limit 16000; this text is about 4513 chars):
 
 ```text
-Cloud Speech reads any highlighted text aloud with the cloud voice you choose. Bring your own API key for Amazon Polly, Azure Speech, Google Cloud Text-to-Speech, OpenAI, or any OpenAI-compatible server. The extension has no servers of its own: it talks only to the providers you give credentials to, your text goes only to the one whose voice you picked, and your keys are stored in your browser profile (synced through your browser account while Sync is on, the default), never sent to the extension's author.
+Cloud Speech reads highlighted text aloud with a cloud voice you choose.
+Bring your own API key for Amazon Polly, Azure Speech, Google Cloud Text-to-Speech, or OpenAI.
+Or use any OpenAI-compatible server, hosted or self-hosted.
+Your browser stores your keys.
+The extension has no servers of its own.
 
-HOW IT WORKS
-1. Connect one or more providers in Settings with your own credentials. Save & test checks them.
-2. Pick a voice in Preferences. Every voice from every connected provider is in one searchable picker, tagged by provider.
-3. Highlight text on any page, then right-click > Read aloud, or press Ctrl+Shift+S (Command+Shift+S on Mac).
+How it works
+1. Open Settings.
+   Add one or more providers with your own credentials.
+   Press Save & test to check them.
+2. Open Preferences. Pick a voice.
+3. Highlight text on any page. Right-click, then Read aloud.
+   Shortcut: Ctrl+Shift+S. On Mac: Command+Shift+S.
 
-FEATURES
-- Works with the four cloud providers above and with any OpenAI-compatible server, hosted or self-hosted
-- One voice picker for all providers: search, filter by language, preview any voice before selecting it, star your favorites
-- Read aloud from the context menu (normal, 1.5x, 2x speed), the keyboard shortcut, or the popup Sandbox
-- Mini-player: play/pause, back and forward 15 seconds, live speed control
-- Download any selection as an MP3 file: right-click > Download audio, or Ctrl+Shift+E (Command+Shift+E on Mac)
-- Speed, pitch, volume gain, and speaking style, where the selected voice supports them
+Features
+- Every voice from every connected provider in one picker, each tagged by its provider
+- Search, filter by language, preview any voice before you choose
+- Star your favorite voices
+- Read at normal, 1.5x, or 2x speed from the right-click menu
+- Mini-player: play, pause, skip back or forward 15 seconds, change speed live
+- Download a selection as an MP3: right-click, then Download audio
+  Shortcut: Ctrl+Shift+E. On Mac: Command+Shift+E.
+- Speed, pitch, volume gain, and speaking style, where the voice supports them
 - Long selections are split into chunks automatically and stitched back together
+- A Sandbox in the popup to try any text
 - Interface in English, Hindi, Simplified Chinese, and Traditional Chinese
 - Light, dark, or system theme
 - Export and import your settings as a JSON file
 
-YOUR KEYS, YOUR DATA
-- Credentials are stored in your browser profile. While Sync is on (the default) the browser syncs them through your browser account; turn it off in Settings > Sync to keep them on this device only. They are never sent to the extension's author.
-- Selected text is sent directly to the one provider whose voice you selected, with your own credentials.
-- The other providers you gave credentials to are contacted only when you click Save & test (a short validation request and a voice check), when you preview one of their voices (a built-in sample sentence), and, while enabled, when their voice list is fetched (OpenAI's list is built in, and a voice list you type for an OpenAI-compatible server is used as is, so neither is asked). No other provider is contacted.
-- The four named cloud providers are HTTPS-only; an OpenAI-compatible server URL you type yourself may be plain http, in which case your key and text travel unencrypted to that server.
-- No analytics, no tracking, no servers of ours. The source code is public.
-- Feedback > Report a bug opens GitHub's new-issue page in a new tab. Its fields travel in the page address, so GitHub receives them as the page opens, before anything is submitted. On the form you can change them and leave the optional ones out; submitting creates a public report.
-- The prefilled fields: the extension version, the install source, browser information derived from the user-agent string, when it carries a version (such as "Chrome 1xx..."), and, if the popup recorded a failed request (such as a read, a preview, or a download), that error with credentials redacted and, when known, its provider.
-- Feedback > Request a feature opens the feature form with nothing prefilled.
-- Feedback > Leave a review opens this listing's review page on the store.
+Your keys, your data
+- Your credentials are stored in your browser profile.
+- Cloud Speech uses Sync by default.
+- If browser sync is on, your credentials sync through your browser account.
+- Turn Sync off in Settings to keep them on this device only.
+- Your credentials are never sent to the extension's author.
+- Only the provider whose voice you picked gets your highlighted text.
+- Cloud Speech sends it directly, using your credentials.
+- Other providers you gave credentials to are contacted in three cases only.
+- Save & test: short requests to validate credentials and check voices.
+- Preview one of its voices: one built-in sample sentence.
+- A voice-list fetch, while the provider is enabled.
+- OpenAI's voice list is built in, so it is never fetched.
+- A voice list you type for an OpenAI-compatible server is used as is, never fetched.
+- No other provider is contacted.
+- The four named providers use HTTPS only.
+- An OpenAI-compatible server URL you type yourself may be plain http.
+- Then your credentials and text travel unencrypted to that server.
+- No analytics.
+- No tracking.
+- The source code is public.
+
+Feedback
+- Report a bug opens GitHub's new-issue page in a new tab.
+- Its fields travel in the page address.
+- GitHub receives them when the page opens, before you submit.
+- On the form you can change them and leave the optional ones out.
+- Submitting creates a public report.
+- Prefilled: the extension version and the install source.
+- Browser details come from the user-agent string.
+- They appear only if it includes a version, such as "Chrome 1xx...".
+- If the popup logs a failed request, the form includes the error.
+- Examples of a failed request: a read, a preview, or a download.
+- The error comes with credentials redacted, and with its provider when known.
+- Request a feature / provider opens the feature form with nothing prefilled.
+- Leave a review opens this listing's review page.
 - Privacy policy: https://vivswan.github.io/cloud-speech/privacy/
 
-PRICING
-- The extension is free for individuals and for small organizations' internal use (Individual and Small Organization License, LICENSE.md in the repository). You pay your provider for what you use; most providers have a free tier.
+Pricing
+- The extension is free for individuals and for small organizations' internal use.
+- License: Individual and Small Organization License, LICENSE.md in the repository.
+- You pay your provider for what you use.
+- Most providers have a free tier.
 - Comparison and tips: https://vivswan.github.io/cloud-speech/pricing/
 
-SETUP GUIDES
+Setup guides
 - Amazon Polly: https://vivswan.github.io/cloud-speech/setup/polly/
 - Azure Speech: https://vivswan.github.io/cloud-speech/setup/azure/
 - Google Cloud TTS: https://vivswan.github.io/cloud-speech/setup/google/
@@ -116,13 +155,13 @@ SETUP GUIDES
 - OpenAI-compatible services: https://vivswan.github.io/cloud-speech/setup/custom/
 - Self-hosted or proxied models: https://vivswan.github.io/cloud-speech/setup/local/
 
-SUPPORT
+Support
 - Troubleshooting: https://vivswan.github.io/cloud-speech/troubleshooting/
 - Bugs and feature requests: https://github.com/vivswan/cloud-speech/issues
 - Source code: https://github.com/vivswan/cloud-speech
 
-FORMERLY POLLY FOR CHROME
-Cloud Speech is the same extension, renamed. Amazon Polly is still fully supported, and settings from Polly for Chrome were carried over by the update.
+Formerly Polly for Chrome
+Same extension, new name. Amazon Polly is still fully supported. Settings from Polly for Chrome carried over with the update.
 ```
 
 **Category**: Accessibility.
@@ -295,39 +334,78 @@ The description above in the three other languages the package ships. The store 
 **Hindi** (`hi`):
 
 ```text
-Cloud Speech किसी भी चयनित (हाइलाइट किए गए) टेक्स्ट को आपकी चुनी हुई क्लाउड आवाज़ में पढ़कर सुनाता है। Amazon Polly, Azure Speech, Google Cloud Text-to-Speech, OpenAI या किसी भी OpenAI-संगत सर्वर के लिए अपनी API कुंजी लाएँ। एक्सटेंशन का अपना कोई सर्वर नहीं है: यह केवल उन्हीं प्रदाताओं से बात करता है जिनके क्रेडेंशियल आपने दिए हैं, आपका टेक्स्ट केवल उसी प्रदाता को जाता है जिसकी आवाज़ आपने चुनी है, और आपकी कुंजियाँ आपके ब्राउज़र प्रोफ़ाइल में संग्रहीत रहती हैं (सिंक चालू रहने पर, जो डिफ़ॉल्ट है, आपके ब्राउज़र खाते के ज़रिए सिंक होती हैं); वे एक्सटेंशन के लेखक को कभी नहीं भेजी जातीं।
+Cloud Speech हाइलाइट किए गए टेक्स्ट को आपकी चुनी हुई क्लाउड आवाज़ में पढ़कर सुनाता है।
+Amazon Polly, Azure Speech, Google Cloud Text-to-Speech या OpenAI के लिए अपनी API कुंजी लाएँ।
+या किसी भी OpenAI-संगत सर्वर का उपयोग करें, होस्टेड हो या स्व-होस्टेड।
+आपका ब्राउज़र आपकी कुंजियाँ संग्रहीत करता है।
+एक्सटेंशन का अपना कोई सर्वर नहीं है।
 
 यह कैसे काम करता है
-1. सेटिंग्स में अपने क्रेडेंशियल से एक या अधिक प्रदाता जोड़ें। "सहेजें और जाँचें" उन्हें जाँचता है।
-2. प्राथमिकताएँ में एक आवाज़ चुनें। सभी जुड़े प्रदाताओं की हर आवाज़ एक ही खोजने योग्य चयनकर्ता में है, प्रदाता के टैग के साथ।
-3. किसी भी पेज पर टेक्स्ट चुनें, फिर राइट-क्लिक > "पढ़कर सुनाएँ", या Ctrl+Shift+S दबाएँ (Mac पर Command+Shift+S)।
+1. सेटिंग्स खोलें।
+   अपने क्रेडेंशियल से एक या अधिक प्रदाता जोड़ें।
+   उन्हें जाँचने के लिए "सहेजें और जाँचें" दबाएँ।
+2. प्राथमिकताएँ खोलें। एक आवाज़ चुनें।
+3. किसी भी पेज पर टेक्स्ट हाइलाइट करें। राइट-क्लिक करें, फिर "पढ़कर सुनाएँ"।
+   शॉर्टकट: Ctrl+Shift+S। Mac पर: Command+Shift+S।
 
 विशेषताएँ
-- ऊपर बताए चारों क्लाउड प्रदाताओं और किसी भी OpenAI-संगत सर्वर के साथ काम करता है, होस्टेड हो या स्व-होस्टेड
-- सभी प्रदाताओं के लिए एक ही आवाज़ चयनकर्ता: खोजें, भाषा के अनुसार फ़िल्टर करें, चुनने से पहले किसी भी आवाज़ का पूर्वावलोकन सुनें, अपनी पसंदीदा आवाज़ों को स्टार करें
-- संदर्भ मेनू (सामान्य, 1.5x, 2x गति), कीबोर्ड शॉर्टकट या पॉपअप के सैंडबॉक्स से पढ़कर सुनाएँ
-- मिनी-प्लेयर: चलाएँ/रोकें, 15 सेकंड पीछे और आगे, लाइव गति नियंत्रण
-- किसी भी चयन को MP3 फ़ाइल के रूप में डाउनलोड करें: राइट-क्लिक > "ऑडियो डाउनलोड करें", या Ctrl+Shift+E (Mac पर Command+Shift+E)
-- गति, पिच, वॉल्यूम गेन और बोलने की शैली, जहाँ चुनी हुई आवाज़ इनका समर्थन करती है
+- सभी जुड़े प्रदाताओं की हर आवाज़ एक ही चयनकर्ता में, हर एक पर उसके प्रदाता का टैग
+- खोजें, भाषा के अनुसार फ़िल्टर करें, चुनने से पहले किसी भी आवाज़ का पूर्वावलोकन सुनें
+- अपनी पसंदीदा आवाज़ों को स्टार करें
+- राइट-क्लिक मेनू से सामान्य, 1.5x या 2x गति से पढ़वाएँ
+- मिनी-प्लेयर: चलाएँ, रोकें, 15 सेकंड पीछे या आगे जाएँ, गति तुरंत बदलें
+- किसी चयन को MP3 के रूप में डाउनलोड करें: राइट-क्लिक, फिर "ऑडियो डाउनलोड करें"
+  शॉर्टकट: Ctrl+Shift+E। Mac पर: Command+Shift+E।
+- गति, पिच, वॉल्यूम गेन और बोलने की शैली, जहाँ आवाज़ इनका समर्थन करे
 - लंबे चयन अपने आप टुकड़ों में बाँटे जाते हैं और फिर जोड़ दिए जाते हैं
+- किसी भी टेक्स्ट को आज़माने के लिए पॉपअप में एक सैंडबॉक्स
 - इंटरफ़ेस अंग्रेज़ी, हिंदी, सरलीकृत चीनी और पारंपरिक चीनी में
 - हल्की, गहरी या सिस्टम थीम
 - अपनी सेटिंग्स को JSON फ़ाइल के रूप में निर्यात और आयात करें
 
 आपकी कुंजियाँ, आपका डेटा
-- क्रेडेंशियल आपके ब्राउज़र प्रोफ़ाइल में संग्रहीत रहते हैं। सिंक चालू रहने पर (डिफ़ॉल्ट) ब्राउज़र उन्हें आपके ब्राउज़र खाते के ज़रिए सिंक करता है; उन्हें केवल इसी डिवाइस पर रखने के लिए सेटिंग्स > सिंक में इसे बंद करें। वे एक्सटेंशन के लेखक को कभी नहीं भेजे जाते।
-- चयनित टेक्स्ट सीधे केवल उसी प्रदाता को भेजा जाता है जिसकी आवाज़ आपने चुनी है, आपके अपने क्रेडेंशियल के साथ।
-- जिन अन्य प्रदाताओं के क्रेडेंशियल आपने दिए हैं, उनसे संपर्क केवल तब होता है जब आप "सहेजें और जाँचें" पर क्लिक करते हैं (एक छोटा सत्यापन अनुरोध और एक आवाज़ जाँच), जब आप उनकी किसी आवाज़ का पूर्वावलोकन सुनते हैं (एक अंतर्निहित नमूना वाक्य), और, सक्षम रहते हुए, जब उनकी आवाज़ सूची लाई जाती है (OpenAI की सूची अंतर्निहित है, और OpenAI-संगत सर्वर के लिए आपकी टाइप की हुई आवाज़ सूची जस की तस उपयोग होती है, इसलिए इन दोनों से नहीं पूछा जाता)। किसी अन्य प्रदाता से संपर्क नहीं किया जाता।
-- चारों नामित क्लाउड प्रदाता केवल HTTPS पर काम करते हैं; आपके द्वारा स्वयं टाइप किया गया OpenAI-संगत सर्वर URL सादा http हो सकता है, ऐसे में आपकी कुंजी और टेक्स्ट उस सर्वर तक बिना एन्क्रिप्शन के जाते हैं।
-- कोई एनालिटिक्स नहीं, कोई ट्रैकिंग नहीं, हमारा कोई सर्वर नहीं। स्रोत कोड सार्वजनिक है।
-- प्रतिक्रिया > "बग रिपोर्ट करें" एक नए टैब में GitHub का नया-इश्यू पेज खोलता है। उसके फ़ील्ड पेज के पते में जाते हैं, इसलिए पेज खुलते ही, कुछ भी सबमिट करने से पहले, GitHub उन्हें पा लेता है। फ़ॉर्म में आप उन्हें बदल सकते हैं और वैकल्पिक फ़ील्ड छोड़ सकते हैं; सबमिट करने पर सार्वजनिक रिपोर्ट बनती है।
-- पहले से भरे फ़ील्ड: एक्सटेंशन का संस्करण, इंस्टॉल स्रोत, यूज़र-एजेंट स्ट्रिंग से निकाली गई ब्राउज़र जानकारी, जब उसमें संस्करण हो (जैसे "Chrome 1xx..."), और यदि पॉपअप ने कोई विफल अनुरोध दर्ज किया था (जैसे कोई पढ़ना, पूर्वावलोकन या डाउनलोड) तो वह त्रुटि, जिसमें से क्रेडेंशियल हटा दिए गए हों, और जब ज्ञात हो, उसका प्रदाता।
-- प्रतिक्रिया > "सुविधा / प्रदाता का अनुरोध करें" सुविधा फ़ॉर्म खोलता है, जिसमें कुछ भी पहले से भरा नहीं होता।
-- प्रतिक्रिया > "समीक्षा लिखें" स्टोर पर इस लिस्टिंग का समीक्षा पेज खोलता है।
+- आपके क्रेडेंशियल आपके ब्राउज़र प्रोफ़ाइल में संग्रहीत रहते हैं।
+- Cloud Speech डिफ़ॉल्ट रूप से सिंक उपयोग करता है।
+- यदि ब्राउज़र सिंक चालू है, तो आपके क्रेडेंशियल आपके ब्राउज़र खाते के ज़रिए सिंक होते हैं।
+- उन्हें केवल इसी डिवाइस पर रखने के लिए सेटिंग्स में सिंक बंद करें।
+- आपके क्रेडेंशियल एक्सटेंशन के लेखक को कभी नहीं भेजे जाते।
+- आपका हाइलाइट किया गया टेक्स्ट केवल उसी प्रदाता को मिलता है जिसकी आवाज़ आपने चुनी है।
+- Cloud Speech उसे सीधे भेजता है, आपके क्रेडेंशियल के साथ।
+- जिन अन्य प्रदाताओं के क्रेडेंशियल आपने दिए हैं, उनसे केवल तीन स्थितियों में संपर्क होता है।
+- "सहेजें और जाँचें": क्रेडेंशियल सत्यापित करने और आवाज़ें जाँचने के छोटे अनुरोध।
+- उसकी किसी आवाज़ का पूर्वावलोकन: एक अंतर्निहित नमूना वाक्य।
+- आवाज़ सूची लाना, जब तक प्रदाता सक्षम है।
+- OpenAI की आवाज़ सूची अंतर्निहित है, इसलिए वह कभी लाई नहीं जाती।
+- OpenAI-संगत सर्वर के लिए आपकी टाइप की हुई आवाज़ सूची जस की तस उपयोग होती है, कभी लाई नहीं जाती।
+- किसी अन्य प्रदाता से संपर्क नहीं किया जाता।
+- चारों नामित प्रदाता केवल HTTPS उपयोग करते हैं।
+- आपके द्वारा स्वयं टाइप किया गया OpenAI-संगत सर्वर URL सादा http हो सकता है।
+- तब आपके क्रेडेंशियल और टेक्स्ट उस सर्वर तक बिना एन्क्रिप्शन के जाते हैं।
+- कोई एनालिटिक्स नहीं।
+- कोई ट्रैकिंग नहीं।
+- स्रोत कोड सार्वजनिक है।
+
+प्रतिक्रिया
+- "बग रिपोर्ट करें" एक नए टैब में GitHub का नया-इश्यू पेज खोलता है।
+- उसके फ़ील्ड पेज के पते में जाते हैं।
+- पेज खुलते ही, आपके सबमिट करने से पहले, GitHub उन्हें पा लेता है।
+- फ़ॉर्म में आप उन्हें बदल सकते हैं और वैकल्पिक फ़ील्ड छोड़ सकते हैं।
+- सबमिट करने पर सार्वजनिक रिपोर्ट बनती है।
+- पहले से भरे: एक्सटेंशन का संस्करण और इंस्टॉल स्रोत।
+- ब्राउज़र का विवरण यूज़र-एजेंट स्ट्रिंग से आता है।
+- वह केवल तब जाता है जब उसमें संस्करण हो, जैसे "Chrome 1xx..."।
+- यदि पॉपअप ने कोई विफल अनुरोध दर्ज किया हो, तो फ़ॉर्म में वह त्रुटि शामिल होती है।
+- विफल अनुरोध के उदाहरण: कोई पढ़ना, पूर्वावलोकन या डाउनलोड।
+- त्रुटि में से क्रेडेंशियल हटा दिए जाते हैं, और जब ज्ञात हो, उसका प्रदाता साथ जाता है।
+- "सुविधा / प्रदाता का अनुरोध करें" सुविधा फ़ॉर्म खोलता है, जिसमें कुछ भी पहले से भरा नहीं होता।
+- "समीक्षा लिखें" इस लिस्टिंग का समीक्षा पेज खोलता है।
 - गोपनीयता नीति: https://vivswan.github.io/cloud-speech/privacy/
 
 मूल्य
-- यह एक्सटेंशन व्यक्तियों के लिए और छोटे संगठनों के आंतरिक उपयोग के लिए निःशुल्क है (Individual and Small Organization License, रिपॉज़िटरी में LICENSE.md)। आप जितना उपयोग करते हैं उसका भुगतान अपने प्रदाता को करते हैं; अधिकांश प्रदाताओं के पास निःशुल्क स्तर है।
+- यह एक्सटेंशन व्यक्तियों के लिए और छोटे संगठनों के आंतरिक उपयोग के लिए निःशुल्क है।
+- लाइसेंस: Individual and Small Organization License, रिपॉज़िटरी में LICENSE.md।
+- आप जितना उपयोग करते हैं उसका भुगतान अपने प्रदाता को करते हैं।
+- अधिकांश प्रदाताओं के पास निःशुल्क स्तर है।
 - तुलना और सुझाव: https://vivswan.github.io/cloud-speech/pricing/
 
 सेटअप गाइड
@@ -343,46 +421,85 @@ Cloud Speech किसी भी चयनित (हाइलाइट कि�
 - बग और सुविधा अनुरोध: https://github.com/vivswan/cloud-speech/issues
 - स्रोत कोड: https://github.com/vivswan/cloud-speech
 
-पहले POLLY FOR CHROME
-Cloud Speech वही एक्सटेंशन है, नए नाम के साथ। Amazon Polly अब भी पूरी तरह समर्थित है, और Polly for Chrome की सेटिंग्स अपडेट के साथ स्थानांतरित कर दी गईं।
+पहले Polly for Chrome
+वही एक्सटेंशन, नया नाम। Amazon Polly अब भी पूरी तरह समर्थित है। Polly for Chrome की सेटिंग्स अपडेट के साथ स्थानांतरित हो गईं।
 ```
 
 **Simplified Chinese** (`zh_CN`):
 
 ```text
-Cloud Speech 会用你选择的云端语音朗读任何选中的文字。自带你自己的 API 密钥, 可用于 Amazon Polly, Azure Speech, Google Cloud Text-to-Speech, OpenAI, 或任何兼容 OpenAI 的服务器。扩展没有自己的服务器: 它只与你提供了凭据的服务商通信, 你的文字只会发送给你所选语音所属的那一家, 你的密钥保存在浏览器配置文件中 (同步开启时, 即默认设置, 会通过你的浏览器账号同步), 绝不会发送给扩展作者。
+Cloud Speech 会用你选择的云端语音朗读选中的文字。
+自带 API 密钥, 可用于 Amazon Polly, Azure Speech, Google Cloud Text-to-Speech 或 OpenAI。
+也可使用任何兼容 OpenAI 的服务器, 托管或自托管均可。
+你的浏览器保存你的密钥。
+扩展没有自己的服务器。
 
 工作方式
-1. 在"设置"中用你自己的凭据连接一个或多个服务商。"保存并测试"会检查它们。
-2. 在"偏好设置"中选择一个语音。所有已连接服务商的全部语音都在同一个可搜索的选择器中, 并标注所属服务商。
-3. 在任意页面选中文字, 然后右键 > "朗读", 或按 Ctrl+Shift+S (Mac 上为 Command+Shift+S)。
+1. 打开"设置"。
+   用你自己的凭据添加一个或多个服务商。
+   点击"保存并测试"进行检查。
+2. 打开"偏好设置"。选择一个语音。
+3. 在任意页面选中文字。点击右键, 然后选择"朗读"。
+   快捷键: Ctrl+Shift+S。Mac 上: Command+Shift+S。
 
 功能
-- 支持上述四家云服务商, 以及任何兼容 OpenAI 的服务器, 无论托管还是自托管
-- 一个选择器涵盖所有服务商的语音: 搜索, 按语言筛选, 选择前试听任意语音, 收藏喜欢的语音
-- 从右键菜单 (常速, 1.5x, 2x), 键盘快捷键, 或弹出窗口中的沙盒朗读
-- 迷你播放器: 播放/暂停, 后退和前进 15 秒, 实时调节语速
-- 将任意选中内容下载为 MP3 文件: 右键 > "下载音频", 或 Ctrl+Shift+E (Mac 上为 Command+Shift+E)
-- 语速, 音高, 音量增益和说话风格 (所选语音支持时)
+- 所有已连接服务商的全部语音都在同一个选择器中, 每个语音标注其服务商
+- 搜索, 按语言筛选, 选择前试听任意语音
+- 收藏喜欢的语音
+- 从右键菜单以常速, 1.5x 或 2x 朗读
+- 迷你播放器: 播放, 暂停, 后退或前进 15 秒, 实时调节语速
+- 将选中内容下载为 MP3: 点击右键, 然后选择"下载音频"
+  快捷键: Ctrl+Shift+E。Mac 上: Command+Shift+E。
+- 语速, 音高, 音量增益和说话风格, 所选语音支持时可用
 - 较长的选中内容会自动分段并重新拼接
+- 弹出窗口中的沙盒, 可试读任意文字
 - 界面支持英语, 印地语, 简体中文和繁体中文
 - 浅色, 深色或跟随系统主题
 - 将你的设置导出和导入为 JSON 文件
 
 你的密钥, 你的数据
-- 凭据保存在你的浏览器配置文件中。同步开启时 (默认), 浏览器会通过你的浏览器账号同步它们; 在"设置" > "同步"中关闭即可只保留在本设备上。它们绝不会发送给扩展作者。
-- 选中的文字会使用你自己的凭据, 直接发送给你所选语音所属的那一家服务商。
-- 你提供了凭据的其他服务商, 只会在以下情况被联系: 你点击"保存并测试"时 (一次简短的验证请求和一次语音检查), 你试听它们的某个语音时 (一句内置示例), 以及在启用期间获取其语音列表时 (OpenAI 的列表是内置的, 你为兼容 OpenAI 的服务器输入的语音列表会按原样使用, 因此这两者都不会被询问)。不会联系任何其他服务商。
-- 四家具名云服务商仅使用 HTTPS; 你自己输入的兼容 OpenAI 的服务器 URL 可能是纯 http, 这种情况下你的密钥和文字会以未加密方式传到该服务器。
-- 没有分析, 没有跟踪, 没有我们自己的服务器。源代码公开。
-- "反馈" > "报告问题"会在新标签页打开 GitHub 的新建 issue 页面。它的字段随页面地址传送, 因此页面一打开, 在提交任何内容之前, GitHub 就已收到它们。在表单中你可以修改它们, 并省去可选字段; 提交后才会创建公开的报告。
-- 预填的字段: 扩展版本, 安装来源, 从用户代理字符串得出的浏览器信息 (含版本时, 如 "Chrome 1xx..."), 以及如果弹出窗口记录过失败的请求 (例如朗读, 试听或下载), 该错误 (已去除凭据) 及其服务商 (已知时)。
-- "反馈" > "请求功能 / 服务商"会打开功能表单, 不预填任何内容。
-- "反馈" > "留下评价"会打开本商店页面的评价页。
+- 你的凭据保存在浏览器配置文件中。
+- Cloud Speech 默认使用同步。
+- 如果浏览器同步已开启, 你的凭据会通过你的浏览器账号同步。
+- 在"设置"中关闭同步, 即可只保留在本设备上。
+- 你的凭据绝不会发送给扩展作者。
+- 只有你所选语音所属的服务商会收到你选中的文字。
+- Cloud Speech 使用你的凭据直接发送。
+- 你提供了凭据的其他服务商, 只在三种情况下被联系。
+- "保存并测试": 用于验证凭据和检查语音的简短请求。
+- 试听它的某个语音: 一句内置示例。
+- 获取语音列表: 在该服务商启用期间。
+- OpenAI 的语音列表是内置的, 因此从不获取。
+- 你为兼容 OpenAI 的服务器输入的语音列表会按原样使用, 从不获取。
+- 不会联系任何其他服务商。
+- 四家具名服务商仅使用 HTTPS。
+- 你自己输入的兼容 OpenAI 的服务器 URL 可能是纯 http。
+- 此时你的凭据和文字会以未加密方式传到该服务器。
+- 没有分析。
+- 没有跟踪。
+- 源代码公开。
+
+反馈
+- "报告问题"会在新标签页打开 GitHub 的问题报告页面。
+- 它的字段随页面地址传送。
+- 页面一打开, 在你提交之前, GitHub 就已收到它们。
+- 在表单中你可以修改它们, 可选字段可以留空。
+- 提交后才会创建公开的报告。
+- 预填: 扩展版本和安装来源。
+- 浏览器信息来自用户代理字符串。
+- 仅当其中含有版本时才会附上, 如 "Chrome 1xx..."。
+- 如果弹出窗口记录了失败的请求, 表单会包含该错误。
+- 失败请求的例子: 朗读, 试听或下载。
+- 该错误已去除凭据, 并在已知时附上其服务商。
+- "请求功能 / 服务商"会打开功能表单, 不预填任何内容。
+- "留下评价"会打开本商店页面的评价页。
 - 隐私政策: https://vivswan.github.io/cloud-speech/privacy/
 
 价格
-- 本扩展对个人以及小型组织的内部使用免费 (Individual and Small Organization License, 见仓库中的 LICENSE.md)。你按用量向服务商付费; 大多数服务商提供免费额度。
+- 本扩展对个人以及小型组织的内部使用免费。
+- 许可证: Individual and Small Organization License, 见仓库中的 LICENSE.md。
+- 你按用量向服务商付费。
+- 大多数服务商提供免费额度。
 - 对比与建议: https://vivswan.github.io/cloud-speech/pricing/
 
 设置指南
@@ -398,46 +515,85 @@ Cloud Speech 会用你选择的云端语音朗读任何选中的文字。自带�
 - 问题与功能请求: https://github.com/vivswan/cloud-speech/issues
 - 源代码: https://github.com/vivswan/cloud-speech
 
-前身为 POLLY FOR CHROME
-Cloud Speech 就是同一个扩展, 只是改了名字。Amazon Polly 仍然完全支持, Polly for Chrome 的设置已在更新时自动迁移。
+前身为 Polly for Chrome
+同一个扩展, 新的名字。Amazon Polly 仍然完全支持。Polly for Chrome 的设置已在更新时自动迁移。
 ```
 
 **Traditional Chinese** (`zh_TW`):
 
 ```text
-Cloud Speech 會用你選擇的雲端語音朗讀任何選取的文字。自備你自己的 API 金鑰, 可用於 Amazon Polly, Azure Speech, Google Cloud Text-to-Speech, OpenAI, 或任何相容 OpenAI 的伺服器。擴充功能沒有自己的伺服器: 它只與你提供了憑證的服務商通訊, 你的文字只會傳送給你所選語音所屬的那一家, 你的金鑰儲存在瀏覽器設定檔中 (同步開啟時, 即預設設定, 會透過你的瀏覽器帳號同步), 絕不會傳送給擴充功能作者。
+Cloud Speech 會用你選擇的雲端語音朗讀選取的文字。
+自備 API 金鑰, 可用於 Amazon Polly, Azure Speech, Google Cloud Text-to-Speech 或 OpenAI。
+也可使用任何相容 OpenAI 的伺服器, 託管或自架均可。
+你的瀏覽器儲存你的金鑰。
+擴充功能沒有自己的伺服器。
 
 運作方式
-1. 在"設定"中用你自己的憑證連接一個或多個服務商。"儲存並測試"會檢查它們。
-2. 在"偏好設定"中選擇一個語音。所有已連接服務商的全部語音都在同一個可搜尋的選擇器中, 並標注所屬服務商。
-3. 在任意頁面選取文字, 然後按右鍵 > "朗讀", 或按 Ctrl+Shift+S (Mac 上為 Command+Shift+S)。
+1. 開啟"設定"。
+   用你自己的憑證新增一個或多個服務商。
+   點選"儲存並測試"進行檢查。
+2. 開啟"偏好設定"。選擇一個語音。
+3. 在任意頁面選取文字。按右鍵, 然後選擇"朗讀"。
+   快速鍵: Ctrl+Shift+S。Mac 上: Command+Shift+S。
 
 功能
-- 支援上述四家雲端服務商, 以及任何相容 OpenAI 的伺服器, 無論託管還是自架
-- 一個選擇器涵蓋所有服務商的語音: 搜尋, 依語言篩選, 選擇前試聽任意語音, 收藏喜愛的語音
-- 從右鍵選單 (常速, 1.5x, 2x), 鍵盤快速鍵, 或彈出視窗中的沙盒朗讀
-- 迷你播放器: 播放/暫停, 後退和前進 15 秒, 即時調整語速
-- 將任意選取內容下載為 MP3 檔案: 右鍵 > "下載音訊", 或 Ctrl+Shift+E (Mac 上為 Command+Shift+E)
-- 語速, 音高, 音量增益和說話風格 (所選語音支援時)
+- 所有已連接服務商的全部語音都在同一個選擇器中, 每個語音都標示所屬服務商
+- 搜尋, 依語言篩選, 選擇前試聽任意語音
+- 收藏喜愛的語音
+- 從右鍵選單以常速, 1.5x 或 2x 朗讀
+- 迷你播放器: 播放, 暫停, 後退或前進 15 秒, 即時調整語速
+- 將選取內容下載為 MP3: 按右鍵, 然後選擇"下載音訊"
+  快速鍵: Ctrl+Shift+E。Mac 上: Command+Shift+E。
+- 語速, 音高, 音量增益和說話風格, 所選語音支援時可用
 - 較長的選取內容會自動分段並重新拼接
+- 彈出視窗中的沙盒, 可試讀任意文字
 - 介面支援英文, 印地文, 簡體中文和繁體中文
 - 淺色, 深色或跟隨系統主題
 - 將你的設定匯出和匯入為 JSON 檔案
 
 你的金鑰, 你的資料
-- 憑證儲存在你的瀏覽器設定檔中。同步開啟時 (預設), 瀏覽器會透過你的瀏覽器帳號同步它們; 在"設定" > "同步"中關閉即可只保留在本裝置上。它們絕不會傳送給擴充功能作者。
-- 選取的文字會使用你自己的憑證, 直接傳送給你所選語音所屬的那一家服務商。
-- 你提供了憑證的其他服務商, 只會在以下情況被聯絡: 你點選"儲存並測試"時 (一次簡短的驗證請求和一次語音檢查), 你試聽它們的某個語音時 (一句內建範例), 以及在啟用期間取得其語音清單時 (OpenAI 的清單是內建的, 你為相容 OpenAI 的伺服器輸入的語音清單會按原樣使用, 因此這兩者都不會被詢問)。不會聯絡任何其他服務商。
-- 四家具名雲端服務商僅使用 HTTPS; 你自己輸入的相容 OpenAI 的伺服器 URL 可能是純 http, 這種情況下你的金鑰和文字會以未加密方式傳到該伺服器。
-- 沒有分析, 沒有追蹤, 沒有我們自己的伺服器。原始碼公開。
-- "意見回饋" > "回報問題"會在新分頁開啟 GitHub 的建立 issue 頁面。它的欄位隨頁面網址傳送, 因此頁面一開啟, 在送出任何內容之前, GitHub 就已收到它們。在表單中你可以修改它們, 並省去選填欄位; 送出後才會建立公開的回報。
-- 預先填入的欄位: 擴充功能版本, 安裝來源, 從使用者代理字串得出的瀏覽器資訊 (含版本時, 如 "Chrome 1xx..."), 以及如果彈出視窗記錄過失敗的請求 (例如朗讀, 試聽或下載), 該錯誤 (已去除憑證) 及其服務商 (已知時)。
-- "意見回饋" > "請求功能 / 服務商"會開啟功能表單, 不預填任何內容。
-- "意見回饋" > "留下評價"會開啟本商店頁面的評價頁。
+- 你的憑證儲存在瀏覽器設定檔中。
+- Cloud Speech 預設使用同步。
+- 如果瀏覽器同步已開啟, 你的憑證會透過你的瀏覽器帳號同步。
+- 在"設定"中關閉同步, 即可只保留在本裝置上。
+- 你的憑證絕不會傳送給擴充功能作者。
+- 只有你所選語音所屬的服務商會收到你選取的文字。
+- Cloud Speech 使用你的憑證直接傳送。
+- 你提供了憑證的其他服務商, 只在三種情況下被聯絡。
+- "儲存並測試": 用於驗證憑證和檢查語音的簡短請求。
+- 試聽它的某個語音: 一句內建範例。
+- 取得語音清單: 在該服務商啟用期間。
+- OpenAI 的語音清單是內建的, 因此從不向伺服器查詢。
+- 你為相容 OpenAI 的伺服器輸入的語音清單會按原樣使用, 從不向伺服器查詢。
+- 不會聯絡任何其他服務商。
+- 四家具名服務商僅使用 HTTPS。
+- 你自己輸入的相容 OpenAI 的伺服器 URL 可能是純 http。
+- 此時你的憑證和文字會以未加密方式傳到該伺服器。
+- 沒有分析。
+- 沒有追蹤。
+- 原始碼公開。
+
+意見回饋
+- "回報問題"會在新分頁開啟 GitHub 的問題回報頁面。
+- 它的欄位隨頁面網址傳送。
+- 頁面一開啟, 在你送出之前, GitHub 就已收到它們。
+- 在表單中你可以修改它們, 選填欄位可留空。
+- 送出後才會建立公開的回報。
+- 預先填入: 擴充功能版本和安裝來源。
+- 瀏覽器資訊來自使用者代理字串。
+- 僅當其中含有版本時才會附上, 如 "Chrome 1xx..."。
+- 如果彈出視窗記錄了失敗的請求, 表單會包含該錯誤。
+- 失敗請求的例子: 朗讀, 試聽或下載。
+- 該錯誤已去除憑證, 並在已知時附上其服務商。
+- "請求功能 / 服務商"會開啟功能表單, 不預填任何內容。
+- "留下評價"會開啟本商店頁面的評價頁。
 - 隱私權政策: https://vivswan.github.io/cloud-speech/privacy/
 
 價格
-- 本擴充功能對個人以及小型組織的內部使用免費 (Individual and Small Organization License, 見儲存庫中的 LICENSE.md)。你依用量向服務商付費; 大多數服務商提供免費額度。
+- 本擴充功能對個人以及小型組織的內部使用免費。
+- 授權: Individual and Small Organization License, 見儲存庫中的 LICENSE.md。
+- 你依用量向服務商付費。
+- 大多數服務商提供免費額度。
 - 比較與建議: https://vivswan.github.io/cloud-speech/pricing/
 
 設定指南
@@ -453,8 +609,8 @@ Cloud Speech 會用你選擇的雲端語音朗讀任何選取的文字。自備�
 - 問題與功能請求: https://github.com/vivswan/cloud-speech/issues
 - 原始碼: https://github.com/vivswan/cloud-speech
 
-前身為 POLLY FOR CHROME
-Cloud Speech 就是同一個擴充功能, 只是改了名字。Amazon Polly 仍然完全支援, Polly for Chrome 的設定已在更新時自動移轉。
+前身為 Polly for Chrome
+同一個擴充功能, 新的名字。Amazon Polly 仍然完全支援。Polly for Chrome 的設定已在更新時自動移轉。
 ```
 
 ### Privacy tab
@@ -559,21 +715,21 @@ The "Publish to the Chrome Web Store" step of `.github/workflows/update-release.
 
 Package: `apps/extension/.output/cloud-speech-<version>-firefox.zip`, built by `bun run build:firefox` together with the sources zip AMO asks for (`cloud-speech-<version>-firefox-sources.zip`).
 
-| Field                  | Value                                                                                                                                                                                                                                                                                                                                                                |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name                   | Cloud Speech (from the manifest)                                                                                                                                                                                                                                                                                                                                     |
-| Add-on URL slug        | your choice, e.g. `cloud-speech`; copy it into `FIREFOX_ADDON_SLUG` afterwards (see "Pipeline")                                                                                                                                                                                                                                                                      |
-| Summary                | see below. AMO's current form caps name and summary at 70 characters combined (`mozilla/addons-server`, `src/olympia/devhub/forms.py`: `CombinedNameSummaryCleanMixin.MAX_LENGTH = 70`, used by `DescribeFormContentOptimization`), so with the 12-character name the summary gets at most 58                                                                        |
-| Description            | the section 1 description with two edits: drop the FORMERLY POLLY FOR CHROME paragraph, and drop the "Feedback > Leave a review" sentence until `FIREFOX_ADDON_SLUG` is set (the button is hidden on Firefox until then). The rest holds on Firefox as written: the shortcuts are the same, and the YOUR KEYS line says "browser account", which covers Firefox Sync |
-| Firefox for Android    | tick the compatibility box; the manifest declares the 142.0 floor. Entry points and the extra description paragraph: see "Firefox for Android" below                                                                                                                                                                                                                 |
-| Categories             | AMO has no Accessibility category. Pick `Language Support` (primary) and `Other`                                                                                                                                                                                                                                                                                     |
-| Homepage               | `https://vivswan.github.io/cloud-speech/`                                                                                                                                                                                                                                                                                                                            |
-| Support website        | `https://github.com/vivswan/cloud-speech/issues`                                                                                                                                                                                                                                                                                                                     |
-| Support email          | leave empty (issues are the support channel)                                                                                                                                                                                                                                                                                                                         |
-| Privacy policy         | AMO wants the text, not a URL: paste the text of `https://vivswan.github.io/cloud-speech/privacy/` (source `apps/web/src/pages/privacy.astro`) and put the URL on its first line                                                                                                                                                                                     |
-| License                | `Custom License`; paste `LICENSE.md` (Individual and Small Organization License 1.1.0). The same file also ships inside the package, at its root, for both browsers                                                                                                                                                                                                  |
-| Data collection        | declared in the manifest (`data_collection_permissions.required`: `websiteContent`, `authenticationInfo`); if the form asks again, answer the same two, nothing optional                                                                                                                                                                                             |
-| Source code submission | Yes, upload the sources zip. Notes for the reviewer: below                                                                                                                                                                                                                                                                                                           |
+| Field                  | Value                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name                   | Cloud Speech (from the manifest)                                                                                                                                                                                                                                                                                                                                                |
+| Add-on URL slug        | your choice, e.g. `cloud-speech`; copy it into `FIREFOX_ADDON_SLUG` afterwards (see "Pipeline")                                                                                                                                                                                                                                                                                 |
+| Summary                | see below. AMO's current form caps name and summary at 70 characters combined (`mozilla/addons-server`, `src/olympia/devhub/forms.py`: `CombinedNameSummaryCleanMixin.MAX_LENGTH = 70`, used by `DescribeFormContentOptimization`), so with the 12-character name the summary gets at most 58                                                                                   |
+| Description            | the section 1 description with two edits: drop the "Formerly Polly for Chrome" section, and drop the "Leave a review" line until `FIREFOX_ADDON_SLUG` is set (the button is hidden on Firefox until then). The rest holds on Firefox as written: the shortcuts are the same, and the "Your keys, your data" section speaks of the browser's own sync, which covers Firefox Sync |
+| Firefox for Android    | tick the compatibility box; the manifest declares the 142.0 floor. Entry points and the extra description paragraph: see "Firefox for Android" below                                                                                                                                                                                                                            |
+| Categories             | AMO has no Accessibility category. Pick `Language Support` (primary) and `Other`                                                                                                                                                                                                                                                                                                |
+| Homepage               | `https://vivswan.github.io/cloud-speech/`                                                                                                                                                                                                                                                                                                                                       |
+| Support website        | `https://github.com/vivswan/cloud-speech/issues`                                                                                                                                                                                                                                                                                                                                |
+| Support email          | leave empty (issues are the support channel)                                                                                                                                                                                                                                                                                                                                    |
+| Privacy policy         | AMO wants the text, not a URL: paste the text of `https://vivswan.github.io/cloud-speech/privacy/` (source `apps/web/src/pages/privacy.astro`) and put the URL on its first line                                                                                                                                                                                                |
+| License                | `Custom License`; paste `LICENSE.md` (Individual and Small Organization License 1.1.0). The same file also ships inside the package, at its root, for both browsers                                                                                                                                                                                                             |
+| Data collection        | declared in the manifest (`data_collection_permissions.required`: `websiteContent`, `authenticationInfo`); if the form asks again, answer the same two, nothing optional                                                                                                                                                                                                        |
+| Source code submission | Yes, upload the sources zip. Notes for the reviewer: below                                                                                                                                                                                                                                                                                                                      |
 
 **Summary** (57 of 58 chars; 69 of 70 with the name):
 
