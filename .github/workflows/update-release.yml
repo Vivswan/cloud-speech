@@ -51,7 +51,7 @@ jobs:
           ls -la apps/extension/.output/*.zip
           gh release upload "$TAG" apps/extension/.output/*.zip --clobber
 
-      # Chrome Web Store API v2 (v1.1 stopped on 2026-10-15), authenticated as the service account the publisher
+      # Chrome Web Store API v2 (v1.1 support ended on 2026-10-15), authenticated as the service account the publisher
       # account lists under Account; how to mint each secret: docs/store-listing.md, section 1 "Pipeline".
       # Docs: https://wxt.dev/guide/essentials/publishing
       - name: Publish to the Chrome Web Store

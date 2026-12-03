@@ -376,13 +376,14 @@ The page (`apps/web/src/pages/privacy.astro`) names all five providers and says 
 
 Check that they read Public, all regions, free (what they showed at the last check); nothing in this repository sets them.
 
-**Pipeline** (`.github/workflows/update-release.yml`, "Publish to the Chrome Web Store" step):
+### Pipeline
 
-The listing receives every release zip via `wxt submit` against Chrome Web Store API v2 (v1.1 stopped on 2026-10-15), authenticated as a service account.
+The "Publish to the Chrome Web Store" step of `.github/workflows/update-release.yml` sends each release's Chrome zip through `wxt submit` to Chrome Web Store API v2 (v1.1 support ended on 2026-10-15), authenticated as a service account, once the four secrets below exist.
 
 1. Google Cloud console (`https://console.cloud.google.com/`): create or pick a project, enable the "Chrome Web Store API", then under IAM & Admin > Service Accounts create a service account with no roles and download a JSON key for it (`https://developer.chrome.com/docs/webstore/service-accounts`).
-2. Developer Dashboard (`https://chrome.google.com/webstore/devconsole/`): under Account, add the service account's email; a publisher takes one service account. The publisher ID is the path segment after `devconsole/` once the right publisher is selected, also shown under Publisher > Settings.
+2. Developer Dashboard (`https://chrome.google.com/webstore/devconsole/`): under Account, add the service account's email; a publisher takes one service account. The publisher ID is under Publisher > Settings (the `wxt submit init` wizard reads the same value from the dashboard URL, after `devconsole/`).
 3. Add the repository secrets `CWS_PUBLISHER_ID`, `CWS_SERVICE_ACCOUNT_CLIENT_EMAIL` (the key file's `client_email`), `CWS_SERVICE_ACCOUNT_PRIVATE_KEY` (its `private_key`, stored with real newlines, which `jq -r .private_key key.json` prints), and `CWS_EXTENSION_ID` (`kdcbeehimalgmeoeajnflggejlemclnn`). With none of them set the step skips with a notice and the zip is only attached to the GitHub release; with some set and some empty it fails rather than skip.
+4. A failure naming an upload state of `IN_PROGRESS` means Chrome was still processing the zip: publish-browser-extension 6.x stops there instead of polling `fetchStatus`, so re-run the failed job, which uploads the zip again and publishes.
 
 ## 2. addons.mozilla.org: Cloud Speech
 
