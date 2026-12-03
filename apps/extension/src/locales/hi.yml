@@ -14,6 +14,7 @@ common:
 
 context_menu:
   read_aloud: "पढ़कर सुनाएँ"
+  read_aloud_1_25x: "1.25x गति से पढ़कर सुनाएँ"
   read_aloud_1_5x: "1.5x गति से पढ़कर सुनाएँ"
   read_aloud_2x: "2x गति से पढ़कर सुनाएँ"
   download: "ऑडियो डाउनलोड करें"

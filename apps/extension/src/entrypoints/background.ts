@@ -376,6 +376,11 @@ async function createContextMenus(): Promise<void> {
     contexts: ["selection"],
   });
   browser.contextMenus.create({
+    id: "readAloud1_25x",
+    title: i18n.t("context_menu.read_aloud_1_25x"),
+    contexts: ["selection"],
+  });
+  browser.contextMenus.create({
     id: "readAloud1_5x",
     title: i18n.t("context_menu.read_aloud_1_5x"),
     contexts: ["selection"],
@@ -517,6 +522,9 @@ function wireContextMenus(bootstrapped: Promise<void>): void {
       switch (info.menuItemId) {
         case "readAloud":
           await readAloud({ text });
+          break;
+        case "readAloud1_25x":
+          await readAloud({ text, speed: 1.25 });
           break;
         case "readAloud1_5x":
           await readAloud({ text, speed: 1.5 });

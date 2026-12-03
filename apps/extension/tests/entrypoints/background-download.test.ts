@@ -70,7 +70,8 @@ vi.mock("idb-keyval", () => ({
 }));
 
 import background from "@/entrypoints/background";
-import { patchPlaybackRate } from "@/lib/audio/playback";
+import { sendToAudioHost } from "@/lib/audio/audio-host";
+import { patchPlaybackRate, readPlayback } from "@/lib/audio/playback";
 import { surfaceError } from "@/lib/errors/errors";
 import { type SettingsInput, SettingsSchema, voicesSessionItem } from "@/lib/settings/storage";
 import { SETTINGS_VERSION } from "@/migrations/ladder";
@@ -103,14 +104,29 @@ const SETTINGS: SettingsInput = {
   language: "de-DE",
 };
 
+// The context menu as the background built it, kept in plain state, never read off a vi.fn(): Vitest's clearMocks, on by
+// default, empties every mock's call record before each test, after beforeAll registered the listener and built the menu.
+const menuIds: string[] = [];
+let onMenuClick = async (_info: { menuItemId: string; selectionText?: string }): Promise<void> => {
+  throw new Error("background did not register a context menu listener");
+};
+
 // Wired once, NO fakeBrowser.reset(): a reset would detach the background's
 // message listener with no way to re-register it.
 beforeAll(() => {
   Object.assign(fakeBrowser, {
     contextMenus: {
-      removeAll: vi.fn(async () => {}),
-      create: vi.fn(),
-      onClicked: { addListener: vi.fn() },
+      removeAll: async () => {
+        menuIds.length = 0;
+      },
+      create: (item: { id: string }) => {
+        menuIds.push(item.id);
+      },
+      onClicked: {
+        addListener: (listener: typeof onMenuClick) => {
+          onMenuClick = listener;
+        },
+      },
     },
     commands: { onCommand: { addListener: vi.fn() } },
     downloads: { download: vi.fn(async () => 1) },
@@ -146,6 +162,33 @@ function send(id: "download" | "readAloud" | "stopReading", text?: string): Prom
 }
 
 const synthesized = () => fakeProvider.synthesize.mock.calls.map(([args]) => args);
+
+describe("context menu speed presets", () => {
+  // A preset is the player rate the audio element multiplies the synthesized speed by (startReading in
+  // lib/messaging/transport). Without this, a preset id mapped to the wrong rate, or to none, would play at
+  // whatever rate the player last had, and nothing else would notice.
+  it.each([
+    ["readAloud1_25x", 1.25],
+    ["readAloud1_5x", 1.5],
+    ["readAloud2x", 2],
+  ])("%s plays the selection at player rate %s", async (menuItemId, rate) => {
+    // Neither equals any preset: a case baking its preset into the synthesis, or passing no rate, would otherwise pass on the one it matches.
+    await seedSettings(SettingsSchema.parse({ ...SETTINGS, speed: 0.9 }));
+    await patchPlaybackRate(0.75);
+
+    await onMenuClick({ menuItemId, selectionText: "Preset me" });
+    // Clicked as a registered item: an id renamed in create alone would reach no case and play nothing.
+    expect(menuIds).toContain(menuItemId);
+
+    await vi.waitFor(() => {
+      expect(sendToAudioHost).toHaveBeenCalledWith("play", expect.objectContaining({ rate }));
+    });
+    // The settings speed alone: the preset reaches the ear through the player, never through the synthesis.
+    expect(synthesized().map((args) => args.speed)).toEqual([0.9]);
+    expect((await readPlayback()).rate).toBe(rate);
+    await send("stopReading");
+  });
+});
 
 describe("background download", () => {
   it("names the file and the data URL after the download format's extension, while a read of the same text keeps the read-aloud format", async () => {

@@ -907,7 +907,12 @@ test("01 context menu on a web page", async () => {
     await page.setContent(
       contextMenuScene({
         icon,
-        items: [title("read_aloud"), title("read_aloud_1_5x"), title("read_aloud_2x")],
+        items: [
+          title("read_aloud"),
+          title("read_aloud_1_25x"),
+          title("read_aloud_1_5x"),
+          title("read_aloud_2x"),
+        ],
         download: title("download"),
         stop: title("stop_reading"),
       }),
