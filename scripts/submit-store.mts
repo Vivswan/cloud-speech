@@ -40,8 +40,7 @@ export const STORES = {
       "CHROME_SERVICE_ACCOUNT_PRIVATE_KEY",
       "CHROME_EXTENSION_ID",
     ],
-    // With neither this flag nor CHROME_API_VERSION, publish-browser-extension validates against API v1.1,
-    // whose support Google ended on 2026-10-15.
+    // With neither this flag nor CHROME_API_VERSION, publish-browser-extension validates against API v1.1.
     flags: ["--chrome-api-version", "v2"],
     notice: "CWS_* secrets not fully configured; zips attached to the GitHub release only.",
     zips: [{ flag: "--chrome-zip", suffix: "-chrome.zip" }],
