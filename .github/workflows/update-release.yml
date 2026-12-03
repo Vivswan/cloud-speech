@@ -52,12 +52,14 @@ jobs:
           gh release upload "$TAG" apps/extension/.output/*.zip --clobber
 
       # The "Cloud Speech" listing is the Polly listing renamed in place, so its ID secret keeps the Polly name.
+      # Chrome Web Store API v2 (v1.1 stopped on 2026-10-15), authenticated as the service account the publisher
+      # account lists under Account; how to mint each secret: docs/store-listing.md, section 1 "Pipeline".
       # Docs: https://wxt.dev/guide/essentials/publishing
       - name: Publish to the Chrome Web Store
         env:
-          CHROME_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
-          CHROME_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
-          CHROME_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          CHROME_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID }}
+          CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL: ${{ secrets.CWS_SERVICE_ACCOUNT_CLIENT_EMAIL }}
+          CHROME_SERVICE_ACCOUNT_PRIVATE_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_PRIVATE_KEY }}
           CHROME_EXTENSION_ID: ${{ secrets.CWS_EXTENSION_ID_POLLY }}
         run: bun scripts/submit-store.mts chrome
 

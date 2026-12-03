@@ -40,7 +40,14 @@ const CASES: { store: StoreId; zips: string[]; args: string[]; notice: string }[
   {
     store: "chrome",
     zips: [`cloud-speech-${VERSION}-chrome.zip`],
-    args: ["wxt", "submit", "--chrome-zip", `.output/cloud-speech-${VERSION}-chrome.zip`],
+    args: [
+      "wxt",
+      "submit",
+      "--chrome-api-version",
+      "v2",
+      "--chrome-zip",
+      `.output/cloud-speech-${VERSION}-chrome.zip`,
+    ],
     notice: "CWS_* secrets not fully configured; zips attached to the GitHub release only.",
   },
   {
@@ -173,7 +180,8 @@ describe("the command line", () => {
       status: 0,
       stdout:
         "::notice::CWS_* secrets not fully configured; zips attached to the GitHub release only.\n" +
-        "empty: CHROME_CLIENT_ID, CHROME_CLIENT_SECRET, CHROME_REFRESH_TOKEN, CHROME_EXTENSION_ID\n",
+        "empty: CHROME_PUBLISHER_ID, CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL, " +
+        "CHROME_SERVICE_ACCOUNT_PRIVATE_KEY, CHROME_EXTENSION_ID\n",
     });
   });
 
@@ -181,11 +189,12 @@ describe("the command line", () => {
     const env = Object.fromEntries(
       Object.entries(process.env).filter(([name]) => !STORES.chrome.env.includes(name)),
     );
-    const result = cli("chrome", { ...env, CHROME_CLIENT_ID: "id" });
+    const result = cli("chrome", { ...env, CHROME_PUBLISHER_ID: "id" });
     expect({ status: result.status, stderr: result.stderr }).toEqual({
       status: 1,
       stderr:
-        "x chrome: CHROME_CLIENT_SECRET, CHROME_REFRESH_TOKEN, CHROME_EXTENSION_ID empty while CHROME_CLIENT_ID set; " +
+        "x chrome: CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL, CHROME_SERVICE_ACCOUNT_PRIVATE_KEY, CHROME_EXTENSION_ID " +
+        "empty while CHROME_PUBLISHER_ID set; " +
         "a partly configured store does not skip. Fix the secret behind each in the workflow's env, " +
         "or unset them all to release without the chrome submit.\n",
     });

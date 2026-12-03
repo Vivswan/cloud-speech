@@ -22,6 +22,9 @@ interface Store {
   /** The variables the workflow sets from secrets, under the names wxt submit reads. */
   env: readonly string[];
 
+  /** Flags that are the same every release, ahead of the zips; nothing here is a credential. */
+  flags: readonly string[];
+
   /** The workflow notice when none of `env` is set, so a fork's release says why nothing was submitted. */
   notice: string;
 
@@ -32,16 +35,19 @@ interface Store {
 export const STORES = {
   chrome: {
     env: [
-      "CHROME_CLIENT_ID",
-      "CHROME_CLIENT_SECRET",
-      "CHROME_REFRESH_TOKEN",
+      "CHROME_PUBLISHER_ID",
+      "CHROME_SERVICE_ACCOUNT_CLIENT_EMAIL",
+      "CHROME_SERVICE_ACCOUNT_PRIVATE_KEY",
       "CHROME_EXTENSION_ID",
     ],
+    // Without the flag publish-browser-extension validates against API v1.1, which Google shut down on 2026-10-15.
+    flags: ["--chrome-api-version", "v2"],
     notice: "CWS_* secrets not fully configured; zips attached to the GitHub release only.",
     zips: [{ flag: "--chrome-zip", suffix: "-chrome.zip" }],
   },
   firefox: {
     env: ["FIREFOX_JWT_ISSUER", "FIREFOX_JWT_SECRET", "FIREFOX_EXTENSION_ID"],
+    flags: [],
     notice: "AMO_* secrets not configured; firefox zip attached to the GitHub release only.",
     zips: [
       { flag: "--firefox-zip", suffix: "-firefox.zip" },
@@ -75,7 +81,7 @@ export function submitStore(
   };
   const cwd = join(options.root, EXTENSION_DIR);
   const outDir = join(cwd, OUT_DIR);
-  const args = ["wxt", "submit"];
+  const args = ["wxt", "submit", ...store.flags];
   for (const { flag, suffix } of store.zips) {
     const pick = pickStoreZip(outDir, version, suffix);
     if (typeof pick !== "string") {
