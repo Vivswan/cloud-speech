@@ -869,4 +869,22 @@ describe("the render pass blanks the sent text with the credentials", () => {
     const otherSelection = new ProviderHttpError("google", "synthesis", 403, body, "Private Memo");
     expect(describeFailure(otherSelection).action?.url).toBe(GOOGLE_CONSOLE_URL);
   });
+
+  // A key-shaped feature name that is not configured: the sentence pass must carry the shape rules
+  // too, or the sent text inside the key leaves it in fragments around the marker.
+  it("renders an unconfigured key-shaped feature name as one [redacted] in the sentence", async () => {
+    fakeBrowser.reset();
+    const key = `AIzaEXAMPLE${"x".repeat(28)}`;
+    const body =
+      `${key} has not been used in project ${FAKE_GOOGLE_PROJECT} before or it is disabled. ` +
+      `Enable it by visiting ${GOOGLE_CONSOLE_URL} then retry.`;
+    const error = new ProviderHttpError("google", "synthesis", 403, body, "EXAMPLE");
+
+    const payload = await surfacedToPopup(error);
+
+    expect(payload.message).toBe(
+      "This voice needs the [redacted] switched on in your Google Cloud TTS account. Turn it on, wait a minute, then try again.",
+    );
+    expect(payload.action?.url).toBe(GOOGLE_CONSOLE_URL);
+  });
 });

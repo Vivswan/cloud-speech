@@ -374,10 +374,10 @@ function configuredValues(credentials: Configured): string[] {
   return [...credentials].flatMap(([provider, typed]) => credentialValues(provider, typed));
 }
 
-/** Only the configured values, nothing by shape: for a field that is not a
- *  diagnostic (a sentence, a link) and must keep its shape, query and all.
- *  `sentText`, what a synthesis sent, goes in the same pass under its own
- *  marker: a provider's reading can lift it from the body into the sentence. */
+/** Only the configured values and `sentText`, what a synthesis sent, nothing
+ *  by shape: for text that must keep its shape, query and all (Save & test's
+ *  feature name, and the fix link, which its caller keeps only while neither
+ *  is in it). */
 export function redactCredentials(text: string, credentials: Configured, sentText = ""): string {
   const groups = [
     { values: configuredValues(credentials), marker: REDACTED },

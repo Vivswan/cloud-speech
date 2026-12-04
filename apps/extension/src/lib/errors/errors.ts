@@ -59,13 +59,12 @@ const STOCK_MESSAGE: Record<FailureKind, MessageKey> = {
   unknown: "errors.unknown_message",
 };
 
-/** How one notice is made safe. `blank` runs over the title, the message, and
- *  the fix link's label. `detail` runs over the detail, which travels to the
- *  bug report. The fix link is kept whole while `linkStays` says so and dropped
+/** How one notice is made safe. `blank` runs over every text: the title, the
+ *  message, the fix link's label, and the detail, which travels to the bug
+ *  report. The fix link is kept whole while `linkStays` says so and dropped
  *  otherwise: a blanked URL would lead nowhere. */
 interface Redaction {
   blank: (text: string) => string;
-  detail: (detail: string) => string;
   linkStays: (url: string) => boolean;
 }
 
@@ -75,7 +74,7 @@ interface Redaction {
 function shapeOnly(sentText: string): Redaction {
   const blank = (text: string) => redactSecrets(text, sentText);
   const omitted = [{ values: [sentText], marker: TEXT_OMITTED }];
-  return { blank, detail: blank, linkStays: (url) => redactValues(url, omitted) === url };
+  return { blank, linkStays: (url) => redactValues(url, omitted) === url };
 }
 
 /** Shape alone, and a fix link the shape rules or the sent text would change
@@ -189,7 +188,7 @@ function payloadOf({ words, detail }: DescribedFailure, redaction: Redaction): E
   const safe: ErrorPayload = {
     title: redaction.blank(words.title),
     message: redaction.blank(words.message),
-    detail: redaction.detail(detail),
+    detail: redaction.blank(detail),
   };
   if (words.action && redaction.linkStays(words.action.url)) {
     safe.action = { label: redaction.blank(words.action.label), url: words.action.url };
@@ -207,13 +206,15 @@ export function describeFailure(error: unknown, context: FailureContext = {}): E
 
 /** A server that quotes the key it rejected would put it in Details and in
  *  the bug report, and a provider reading its own body can carry server text
- *  into the sentence and the fix link, so the configured values of every
- *  provider are blanked from every field (a value under four characters only
- *  as a whole token; see configuredSpans in lib/errors/redaction.ts). The text
- *  a synthesis sent leaves every field in the same pass, under its own mark.
+ *  into the sentence and the fix link, so the shaped secrets, the configured
+ *  values of every provider (a value under four characters only as a whole
+ *  token; see configuredSpans in lib/errors/redaction.ts), and the text a
+ *  synthesis sent are blanked from every field in one pass, each under its
+ *  own mark; a key-shaped feature name reads `[redacted]` whole whether or not
+ *  it is configured.
  *
- *  fix link carrying a value  -> dropped; blanked, it would lead nowhere
- *  settings unreadable        -> shapeOnlyLinksSuspect
+ *  fix link carrying a configured value or the sent text -> dropped; blanked, it would lead nowhere
+ *  settings unreadable                                   -> shapeOnlyLinksSuspect
  */
 async function withoutCredentials(described: DescribedFailure): Promise<ErrorPayload> {
   let settings: Settings;
@@ -226,11 +227,9 @@ async function withoutCredentials(described: DescribedFailure): Promise<ErrorPay
     (provider) => [provider, credentialsFor(settings, provider.id)] as const,
   );
   const { sentText } = described;
-  const blank = (text: string) => redactCredentials(text, configured, sentText);
   return payloadOf(described, {
-    blank,
-    detail: (detail) => sanitizeDetail(detail, configured, sentText),
-    linkStays: (url) => blank(url) === url,
+    blank: (text) => sanitizeDetail(text, configured, sentText),
+    linkStays: (url) => redactCredentials(url, configured, sentText) === url,
   });
 }
 
