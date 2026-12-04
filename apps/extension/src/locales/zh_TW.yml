@@ -222,7 +222,7 @@ feedback:
   description_field_build: "擴充功能版本、安裝來源、瀏覽器 (若已知)"
   description_field_error: "最近一次背景錯誤 (若曾顯示過) 及其服務商 (若已知)"
   description_edit: "送出前可以編輯任何欄位, 或清除錯誤文字。回報是公開的。"
-  description_keys: "表單開啟前, 其中你儲存的 API 金鑰會被抹去。但仍請檢查錯誤文字。"
+  description_keys: "你儲存的 API 金鑰, 凡找到的都會被抹去。但仍請檢查錯誤文字。"
   report_bug: "回報問題"
   request_feature: "請求功能 / 服務商"
   opens_github: "將開啟 $1"

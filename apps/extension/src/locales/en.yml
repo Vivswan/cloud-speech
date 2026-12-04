@@ -222,7 +222,7 @@ feedback:
   description_field_build: "extension version, install source, browser (when known)"
   description_field_error: "the last background error, if one was shown, and its provider when known"
   description_edit: "Edit any field, or clear the error text, before you submit. The report is public."
-  description_keys: "Your saved API keys are blanked out before the form opens. Check the error text anyway."
+  description_keys: "Your saved API keys are blanked out where found. Check the error text anyway."
   report_bug: "Report a bug"
   request_feature: "Request a feature / provider"
   opens_github: "Opens $1"
