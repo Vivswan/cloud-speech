@@ -72,7 +72,10 @@ import Base from "../../layouts/Base.astro";
         當您選取文字進行語音合成時, 文字會先在瀏覽器本機處理: 清理並切成小段。接著它會使用您自己的憑證, <strong>直接且僅</strong>傳送給目前語音所屬的服務商。該服務商是 Amazon Polly、Azure Speech、Google Cloud TTS、OpenAI, 或您設定的 OpenAI 相容伺服器。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        當擴充功能找不到您選擇的語音時, 它可能切換到另一家已啟用服務商的語音。之後文字會傳送給該服務商, 直到您更換語音或擴充功能再次替換它。擴充功能可能在它從清單中消失、您停用它的服務商, 或一次朗讀、試聽或語音檢查失敗之後這樣做。新選擇可以是另一個語音, 或同一語音搭配另一個模型。
+        當擴充功能找不到您選擇的語音時, 它可能切換到另一家已啟用服務商的語音。之後文字會傳送給該服務商, 直到您更換語音或擴充功能再次替換它。
+      </p>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        當該語音不在清單中、您停用它的服務商, 或一次朗讀、試聽或語音檢查失敗之後, 擴充功能可能替換它。新選擇可以是另一個語音, 或同一語音搭配另一個模型。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         四家託管服務商透過 HTTPS 在其自有端點接收請求。OpenAI 相容伺服器則在您填寫的 URL 接收請求; 對自行架設的伺服器而言, 該 URL 可以是明文 <span class="value">http://</span> (例如在 localhost 上)。
