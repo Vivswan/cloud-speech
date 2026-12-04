@@ -5,7 +5,7 @@ import Base from "../../layouts/Base.astro";
 
 <Base
   title={"隐私政策 \u00b7 Cloud Speech"}
-  description="Cloud Speech 隐私政策: 您的凭据保存在浏览器中, 选中的文字只发送给当前语音所属的服务商 (替代规则见选中的文字一节), 没有分析统计, 也没有跟踪。"
+  description="Cloud Speech 隐私政策: 凭据保存在浏览器中, 选中的文字只发送给当前语音所属的服务商 (见选中的文字一节), 没有分析统计, 也没有跟踪。"
   active="privacy"
 >
   <main class="mx-auto max-w-3xl px-6 py-12">
@@ -50,13 +50,13 @@ import Base from "../../layouts/Base.astro";
         每家服务商只会收到它自己的值。密钥用于验证请求。服务器 URL 或区域决定请求发往哪里。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        除下文所述的浏览器自身设置同步外, 这些值绝不会发送给我们或任何其他第三方。只有当服务商回显了密钥, 且扩展无法读取您保存的密钥来去除它时, 密钥才可能进入问题报告 (见"第三方服务")。
+        除下文所述的浏览器自身设置同步外, 这些值绝不会发送给我们或任何其他第三方。只有当错误信息以去除规则未能匹配的形式引用了密钥时, 密钥才可能进入错误通知或问题报告。去除的方式见"第三方服务"。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         扩展的<strong>同步开关</strong> (默认开启) 选择浏览器的扩展同步存储区或本地存储。该存储区是否到达您登录同一浏览器账号的其他设备, 由浏览器自身的同步设置决定。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        Chrome 需要开启浏览器同步, Firefox 桌面版需要开启附加组件同步, Android 版 Firefox 从不同步它。Google 会对同步的扩展数据做传输与存储加密。
+        Chrome 须设置为把扩展数据保存到您的 Google 账号; Firefox 桌面版需要开启附加组件同步; Android 版 Firefox 从不同步它。Google 会对同步的数据做传输加密。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         在设置中关闭该开关, 凭据就只保存在当前设备的本地存储中。
@@ -72,7 +72,7 @@ import Base from "../../layouts/Base.astro";
         当您选中文字进行语音合成时, 它会先在您的浏览器中本地处理: 清理并切成小段。然后它会使用您自己的凭据, <strong>直接且仅</strong>发送给当前语音所属的服务商。该服务商是 Amazon Polly、Azure Speech、Google Cloud TTS、OpenAI, 或您配置的 OpenAI 兼容服务器。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        当扩展在它的语音列表中找不到您选择的语音时, 它可能切换到另一家已启用服务商的语音。之后文字会发给该服务商, 直到您更换语音, 或扩展再次替换该语音。这发生在它从列表中消失, 或它的朗读、试听或语音检查失败之后。
+        当扩展找不到您选择的语音时, 它可能切换到另一家已启用服务商的语音。之后文字会发给该服务商, 直到您更换语音或扩展再次替换它。扩展可能在它从列表中消失、您停用它的服务商, 或一次朗读、试听或语音检查失败之后这样做。新选择可以是另一个语音, 或同一语音搭配另一个模型。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         四家托管服务商通过 HTTPS 在其自有端点接收请求。OpenAI 兼容服务器则在您填写的 URL 接收请求; 对于自托管服务器, 该 URL 可以是明文
@@ -156,7 +156,7 @@ import Base from "../../layouts/Base.astro";
         失败的请求指朗读、试听、下载、"保存并测试"的检查或播放控制, 或后台未及时应答的请求。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        服务商的错误详情在离开扩展之前会去除您配置的凭据值和符合常见密钥模式的文本。如果扩展无法读取您保存的密钥, 它会去除符合常见密钥模式的文本, 并仍然包含该详情。
+        服务商的错误详情在离开扩展之前会去除您配置的凭据值和符合常见密钥模式的文本, 以去除能匹配到的为限。如果扩展无法读取您保存的密钥, 它只按模式去除, 并仍然包含该详情。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         在表单中您可以修改字段并留空可选字段。提交后会创建公开的 issue。

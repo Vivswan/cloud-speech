@@ -5,7 +5,7 @@ import Base from "../layouts/Base.astro";
 
 <Base
   title={"Privacy policy \u00b7 Cloud Speech"}
-  description="Privacy policy for Cloud Speech: your credentials stay in your browser, selected text goes only to the provider of the current voice (replacement rule under Selected text), no analytics or tracking."
+  description="Privacy policy for Cloud Speech: credentials stay in your browser, selected text goes only to the current voice's provider (see Selected text), no analytics or tracking."
   active="privacy"
 >
   <main class="mx-auto max-w-3xl px-6 py-12">
@@ -59,9 +59,9 @@ import Base from "../layouts/Base.astro";
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         The values are never transmitted to us or to any other third party, other than your
-        browser's own settings sync, described next. A key can reach a bug report only if a provider
-        echoed it and the extension could not read your saved keys to blank it (see Third-party
-        services).
+        browser's own settings sync, described next. A key can reach the error notice or a bug
+        report only if an error message quoted it in a form the blanking did not match.
+        Third-party services describes that blanking.
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         The extension's <strong>sync toggle</strong>, on by default, chooses between the browser's
@@ -69,8 +69,8 @@ import Base from "../layouts/Base.astro";
         into the same browser account is your browser's own sync setting.
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        Chrome needs browser sync on, Firefox desktop needs Add-ons sync on, and Firefox for Android
-        never syncs it. Google encrypts synced extension data in transit and at rest.
+        Chrome must be set to save extension data to your Google Account; Firefox desktop needs
+        Add-ons sync on; Firefox for Android never syncs it. Google encrypts synced data in transit.
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         Turn the toggle off in Settings to keep credentials in local storage on the current device
@@ -91,10 +91,11 @@ import Base from "../layouts/Base.astro";
         Azure Speech, Google Cloud TTS, OpenAI, or the OpenAI-compatible server you configured.
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        When the extension cannot find your chosen voice in its lists, it may switch to another
-        enabled provider's voice. Text then goes to that provider until you change the voice, or
-        the extension replaces that voice again. That happens when the voice is missing from the
-        lists, or after it failed a read, a preview, or a voice check.
+        When the extension cannot find your chosen voice, it may switch to another enabled
+        provider's voice. Text goes to that provider until you change the voice or the extension
+        replaces it. The extension may do so when it is missing from the lists, when you disable
+        its provider, or after a failed read, preview, or voice check. It may pick another voice,
+        or the same voice with another model.
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         The four hosted providers are reached over HTTPS at their own endpoints. An
@@ -195,9 +196,10 @@ import Base from "../layouts/Base.astro";
         control, or one the background did not answer in time.
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        A provider's error detail has your configured credential values, and text matching common
-        key patterns, blanked before it leaves the extension. If the extension cannot read your
-        saved keys, it blanks text matching common key patterns and still includes the detail.
+        A provider's error detail has your configured credential values and text matching common
+        key patterns blanked before it leaves the extension, as far as the blanking matches them.
+        If the extension cannot read your saved keys, it blanks by pattern alone and still includes
+        the detail.
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         On the form you can change the fields and leave the optional ones out. Submitting creates
