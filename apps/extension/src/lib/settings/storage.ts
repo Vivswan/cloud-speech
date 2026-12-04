@@ -306,15 +306,19 @@ function salvageUpgraded(raw: unknown): { settings: Settings; dropped: string[] 
  *  again under the lock through salvageUpgraded() and stays silent, so one
  *  stored blob warns once. The upgraded blob is always an object stamped with
  *  the current version, so a failed parse always has a dropped key behind it. */
-export function salvageSettings(raw: unknown): Settings {
-  const { settings, dropped } = salvageUpgraded(raw);
-  if (dropped.length > 0) {
+function salvageReported(raw: unknown): { settings: Settings; dropped: string[] } {
+  const salvaged = salvageUpgraded(raw);
+  if (salvaged.dropped.length > 0) {
     logWarning(
       "Settings failed validation; salvaged valid fields",
-      `dropped ${dropped.join(", ")}`,
+      `dropped ${salvaged.dropped.join(", ")}`,
     );
   }
-  return settings;
+  return salvaged;
+}
+
+export function salvageSettings(raw: unknown): Settings {
+  return salvageReported(raw).settings;
 }
 
 export interface SettingsRecord {
@@ -323,17 +327,20 @@ export interface SettingsRecord {
 
   /** Above SETTINGS_VERSION: a newer build wrote the blob, and this build must not write it back. */
   storedVersion: number;
+
+  /** Top-level keys whose stored value was lost in whole or in part: unknown to this build, or failing the schema (`perProvider` names a provider entry salvaged away). */
+  dropped: string[];
 }
 
 /** The one decoder. A newer build's blob stays readable through its known
  *  fields, so credentials and playback keep working. */
 function decodeStored(raw: unknown): SettingsRecord {
-  if (raw === null) return { settings: DEFAULT_SETTINGS, storedVersion: SETTINGS_VERSION };
-  const storedVersion = peekSchemaVersion(raw);
-  if (storedVersion > SETTINGS_VERSION) {
-    return { settings: salvageKnownFields(raw).settings, storedVersion };
+  if (raw === null) {
+    return { settings: DEFAULT_SETTINGS, storedVersion: SETTINGS_VERSION, dropped: [] };
   }
-  return { settings: salvageSettings(raw), storedVersion };
+  const storedVersion = peekSchemaVersion(raw);
+  if (storedVersion > SETTINGS_VERSION) return { ...salvageKnownFields(raw), storedVersion };
+  return { ...salvageReported(raw), storedVersion };
 }
 
 export async function readSettingsRecord(): Promise<SettingsRecord> {

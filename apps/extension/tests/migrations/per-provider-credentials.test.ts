@@ -600,7 +600,7 @@ describe("a stored v1 blob", () => {
 
       const [first, second] = await Promise.all([readSettingsRecord(), readSettingsRecord()]);
       const expected = SettingsSchema.parse(perProviderCredentials.up(v1Blob));
-      expect(first).toEqual({ settings: expected, storedVersion: 1 });
+      expect(first).toEqual({ settings: expected, storedVersion: 1, dropped: [] });
       expect(second).toEqual(first);
 
       await vi.waitFor(async () => {
@@ -610,6 +610,7 @@ describe("a stored v1 blob", () => {
       expect(await readSettingsRecord()).toEqual({
         settings: expected,
         storedVersion: SETTINGS_VERSION,
+        dropped: [],
       });
       expect(set).toHaveBeenCalledTimes(1);
     },

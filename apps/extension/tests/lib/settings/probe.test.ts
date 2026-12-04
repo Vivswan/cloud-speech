@@ -67,14 +67,18 @@ vi.mock("@/lib/text/i18n-runtime", () => ({
 
 vi.mock("@/lib/settings/storage", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/lib/settings/storage")>();
+  const perProvider = {
+    polly: { enabled: true, credentials: { key: SHORT_KEY }, readAloudEncoding: "MP3" },
+    azure: { enabled: true, credentials: { key: SHORT_KEY }, readAloudEncoding: "MP3" },
+  };
   return {
     ...original,
-    getSettings: vi.fn().mockResolvedValue({
-      perProvider: {
-        polly: { enabled: true, credentials: { key: SHORT_KEY }, readAloudEncoding: "MP3" },
-        azure: { enabled: true, credentials: { key: SHORT_KEY }, readAloudEncoding: "MP3" },
-      },
-    }),
+    getSettings: vi.fn().mockResolvedValue({ perProvider }),
+    // The record the redaction reads carries the same providers, over the stored selection.
+    readSettingsRecord: async () => {
+      const record = await original.readSettingsRecord();
+      return { ...record, settings: { ...record.settings, perProvider } };
+    },
   };
 });
 

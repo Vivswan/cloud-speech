@@ -32,6 +32,7 @@ describe("a stored blob from a newer build", () => {
     expect(await readSettingsRecord()).toEqual({
       settings: { ...DEFAULT_SETTINGS, speed: 3 },
       storedVersion: SETTINGS_VERSION + 1,
+      dropped: ["laterField"],
     });
     expect((await getSettings()).speed).toBe(3);
 

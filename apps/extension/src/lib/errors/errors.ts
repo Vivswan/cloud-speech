@@ -11,8 +11,9 @@ import {
 } from "../messaging/protocol";
 import { describeProviderFailure, ProviderHttpError } from "../messaging/provider-http";
 import { credentialsFor } from "../settings/provider-state";
-import { getSettings, type Settings } from "../settings/storage";
+import { readSettingsRecord, type SettingsRecord } from "../settings/storage";
 import { errorText } from "./error-text";
+import { logWarning } from "./log";
 import { redactCredentials, redactSecrets, sanitizeDetail } from "./redaction";
 import { UserFacingError } from "./user-facing-error";
 
@@ -54,7 +55,7 @@ const STOCK_MESSAGE: Record<FailureKind, MessageKey> = {
 };
 
 const DETAIL_WITHHELD =
-  "[detail withheld: settings could not be read, so credentials could not be redacted from it]";
+  "[detail withheld: settings could not be read in full, so credentials could not be redacted from it]";
 
 interface Attribution {
   provider?: TtsProvider;
@@ -78,6 +79,15 @@ function attribute(error: unknown, context: FailureContext): Attribution {
 }
 
 type PlainWords = Omit<ErrorPayload, "detail">;
+
+/** What the settings read could say about the configured credentials. */
+interface ConfiguredCredentials {
+  /** Every provider's configured values the read recovered. */
+  values: ReadonlyArray<readonly [TtsProvider, Record<string, string>]>;
+
+  /** False when the read cannot vouch for all of them: it threw, or the decode salvaged a provider entry away (SettingsRecord.dropped). */
+  complete: boolean;
+}
 
 /** A surface with a title of its own (the Save & test verdict) shows these
  *  under that title. */
@@ -160,6 +170,22 @@ export function describeFailure(error: unknown, context: FailureContext = {}): E
   return payloadOf(toDescribedFailure(error, context));
 }
 
+/** A read that throws recovers nothing and is logged here: the notice no
+ *  longer carries its text. */
+async function configuredCredentials(): Promise<ConfiguredCredentials> {
+  let record: SettingsRecord;
+  try {
+    record = await readSettingsRecord();
+  } catch (error) {
+    logWarning("Could not read settings for the redaction", error);
+    return { values: [], complete: false };
+  }
+  const values = providerList.map(
+    (provider) => [provider, credentialsFor(record.settings, provider.id)] as const,
+  );
+  return { values, complete: !record.dropped.includes("perProvider") };
+}
+
 /** A server that quotes the key it rejected would put it in Details and in
  *  the bug report, and a provider reading its own body can carry server text
  *  into the sentence and the fix link, so the configured values of every
@@ -167,25 +193,17 @@ export function describeFailure(error: unknown, context: FailureContext = {}): E
  *  as a whole token; see configuredSpans in lib/errors/redaction.ts).
  *
  *  fix link carrying a value  -> dropped; blanked, it would lead nowhere
- *  settings unreadable        -> the words as they are, the detail replaced by DETAIL_WITHHELD:
+ *  credentials not all known  -> the recovered ones still blanked, the detail replaced by DETAIL_WITHHELD:
  *                                shape alone misses a short key, and the detail travels to the bug report
  */
 async function withoutCredentials(described: DescribedFailure): Promise<ErrorPayload> {
-  let settings: Settings;
-  try {
-    settings = await getSettings();
-  } catch {
-    return { ...described.words, detail: DETAIL_WITHHELD };
-  }
-  const configured = providerList.map(
-    (provider) => [provider, credentialsFor(settings, provider.id)] as const,
-  );
-  const blank = (text: string) => redactCredentials(text, configured);
+  const { values, complete } = await configuredCredentials();
+  const blank = (text: string) => redactCredentials(text, values);
   const { words, detail } = described;
   const safe: ErrorPayload = {
     title: blank(words.title),
     message: blank(words.message),
-    detail: sanitizeDetail(detail, configured),
+    detail: complete ? sanitizeDetail(detail, values) : DETAIL_WITHHELD,
   };
   if (words.action && blank(words.action.url) === words.action.url) {
     safe.action = { label: blank(words.action.label), url: words.action.url };

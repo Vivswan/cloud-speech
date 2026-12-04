@@ -5,8 +5,8 @@ import { describeFailure, surfaceError } from "@/lib/errors/errors";
 import { UserFacingError } from "@/lib/errors/user-facing-error";
 import { ProviderHttpError } from "@/lib/messaging/provider-http";
 import { classifyValidationError } from "@/lib/messaging/provider-validation";
-import { withProviderPrefs } from "@/lib/settings/provider-state";
-import { DEFAULT_SETTINGS } from "@/lib/settings/storage";
+import { credentialsFor, withProviderPrefs } from "@/lib/settings/provider-state";
+import { DEFAULT_SETTINGS, getSettings, type Settings } from "@/lib/settings/storage";
 import { getProvider } from "@/providers";
 import { AzureRegionError } from "@/providers/azure";
 import {
@@ -35,6 +35,22 @@ function http(provider: ProviderHttpError["provider"], status: number, detail = 
 
 function networkError(): TypeError {
   return new TypeError("Failed to fetch");
+}
+
+/** `settings` as stored, plus a custom entry holding `apiKey` whose baseUrl is a number: the schema
+ *  refuses it, and the decode salvages that whole entry away (lib/settings/storage.ts). */
+function withMalformedCustomEntry(settings: Settings, apiKey: string): unknown {
+  const { perProvider } = withProviderPrefs(settings, "custom", {
+    credentials: { baseUrl: "https://tts.example/v1", apiKey },
+  });
+  const custom = perProvider.custom;
+  return {
+    ...settings,
+    perProvider: {
+      ...perProvider,
+      custom: { ...custom, credentials: { ...custom?.credentials, baseUrl: 42 } },
+    },
+  };
 }
 
 describe("describeFailure", () => {
@@ -653,24 +669,84 @@ describe("surfaceError", () => {
     });
   });
 
-  // Settings unreadable leaves no configured values to blank, and the shape rules alone miss a short
-  // key (above), so the raw detail would travel from Details into the bug report.
-  it("withholds the detail when settings cannot be read, so a key the shape rules miss never reaches the bug report", async () => {
+  const SHORT_KEY = "short-secret-123";
+  const customSeed = {
+    ...DEFAULT_SETTINGS,
+    ...withProviderPrefs(DEFAULT_SETTINGS, "custom", {
+      credentials: { baseUrl: "https://tts.example/v1", apiKey: SHORT_KEY },
+    }),
+  };
+
+  // Two reads that cannot vouch for every configured credential: the storage refuses the read, or the
+  // decode salvages away the provider entry that failed the schema (lib/settings/storage.ts). Either
+  // way nothing would blank a key the shape rules miss (above), and the detail travels to the bug report.
+  it.each([
+    {
+      cause: "settings cannot be read",
+      arrange: async () => {
+        await seedSettings(customSeed);
+        const unreadable = new Error("storage unavailable");
+        vi.spyOn(fakeBrowser.storage.local, "get").mockRejectedValue(unreadable);
+        vi.spyOn(fakeBrowser.storage.sync, "get").mockRejectedValue(unreadable);
+      },
+    },
+    {
+      cause: "the key's provider entry was salvaged away",
+      arrange: async () => {
+        // The salvage warns about the loss; the warning is not under test.
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+        await fakeBrowser.storage.sync.set({
+          settings: withMalformedCustomEntry(DEFAULT_SETTINGS, SHORT_KEY),
+        });
+        expect(JSON.stringify(credentialsFor(await getSettings(), "custom"))).not.toContain(
+          SHORT_KEY,
+        );
+      },
+    },
+  ])(
+    "withholds the detail when $cause, so a key the shape rules miss never reaches the bug report",
+    async ({ arrange }) => {
+      fakeBrowser.reset();
+      Object.assign(fakeBrowser.tabs, { query: vi.fn(async () => []) });
+      const toPopup = vi.spyOn(fakeBrowser.runtime, "sendMessage").mockResolvedValue(undefined);
+      await arrange();
+      const error = http("custom", 401, `Rejected credential ${SHORT_KEY}`);
+      expect(describeFailure(error).detail).toContain(SHORT_KEY);
+
+      await surfaceError(error);
+
+      expect(toPopup).toHaveBeenCalledExactlyOnceWith({
+        to: "popup",
+        id: "backgroundError",
+        payload: {
+          title: TITLE,
+          message:
+            "Your OpenAI-compatible key was rejected. Check it in Settings, or pick a voice from another provider.",
+          detail: expect.stringMatching(/^\[detail withheld: /),
+          providerId: "custom",
+        },
+      });
+      expect(JSON.stringify(toPopup.mock.calls)).not.toContain(SHORT_KEY);
+    },
+  );
+
+  // One lost entry must not unprotect the others: a value the read did recover is still blanked
+  // from the sentence and the fix link, and only the detail is withheld.
+  it("blanks a recovered key from the sentence and the fix link when another provider's entry was salvaged away", async () => {
     fakeBrowser.reset();
     Object.assign(fakeBrowser.tabs, { query: vi.fn(async () => []) });
     const toPopup = vi.spyOn(fakeBrowser.runtime, "sendMessage").mockResolvedValue(undefined);
-    const apiKey = "short-secret-123";
-    await seedSettings({
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const apiKey = "AIzaSyExampleKey1234";
+    const google = {
       ...DEFAULT_SETTINGS,
-      ...withProviderPrefs(DEFAULT_SETTINGS, "custom", {
-        credentials: { baseUrl: "https://tts.example/v1", apiKey },
-      }),
-    });
-    const unreadable = new Error("storage unavailable");
-    vi.spyOn(fakeBrowser.storage.local, "get").mockRejectedValue(unreadable);
-    vi.spyOn(fakeBrowser.storage.sync, "get").mockRejectedValue(unreadable);
-    const error = http("custom", 401, `Rejected credential ${apiKey}`);
-    expect(describeFailure(error).detail).toContain(apiKey);
+      ...withProviderPrefs(DEFAULT_SETTINGS, "google", { credentials: { apiKey } }),
+    };
+    await fakeBrowser.storage.sync.set({ settings: withMalformedCustomEntry(google, SHORT_KEY) });
+    const body = `${apiKey} has not been used in project 42 before or it is disabled. Enable it by visiting https://console.cloud.google.com/apis/api/x/overview?key=${apiKey} then retry.`;
+    const error = http("google", 403, body);
+    expect(describeFailure(error).message).toContain(apiKey);
+    expect(describeFailure(error).action?.url).toContain(apiKey);
 
     await surfaceError(error);
 
@@ -680,9 +756,9 @@ describe("surfaceError", () => {
       payload: {
         title: TITLE,
         message:
-          "Your OpenAI-compatible key was rejected. Check it in Settings, or pick a voice from another provider.",
+          "This voice needs the [redacted] switched on in your Google Cloud TTS account. Turn it on, wait a minute, then try again.",
         detail: expect.stringMatching(/^\[detail withheld: /),
-        providerId: "custom",
+        providerId: "google",
       },
     });
     expect(JSON.stringify(toPopup.mock.calls)).not.toContain(apiKey);
