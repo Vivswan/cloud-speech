@@ -164,9 +164,7 @@ function send(id: "download" | "readAloud" | "stopReading", text?: string): Prom
 const synthesized = () => fakeProvider.synthesize.mock.calls.map(([args]) => args);
 
 describe("context menu speed presets", () => {
-  // A preset is the player rate the audio element multiplies the synthesized speed by (startReading in
-  // lib/messaging/transport). Three drifts would otherwise pass unnoticed: a case mapped to another preset's rate plays
-  // at that rate, a case passing no rate plays at the player's last rate, and a case missing from the switch plays nothing.
+  // A wrong mapping plays at the wrong rate, a missing case never requests playback, and no assertion elsewhere would notice.
   it.each([
     ["readAloud1_25x", 1.25],
     ["readAloud1_5x", 1.5],
@@ -177,8 +175,7 @@ describe("context menu speed presets", () => {
     await patchPlaybackRate(0.75);
 
     await onMenuClick({ menuItemId, selectionText: "Preset me" });
-    // The click is injected with the id, so the created items are checked separately: a real click on an item that
-    // create alone renamed would deliver the new id and reach no case.
+    // An injected id reaches the listener even if its menu item was never created, so the created ids are checked separately.
     expect(menuIds).toContain(menuItemId);
 
     await vi.waitFor(() => {

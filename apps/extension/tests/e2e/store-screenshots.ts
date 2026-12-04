@@ -1207,8 +1207,8 @@ interface ContextMenuScene {
 /** Elides the search item's quoted selection the way Chrome does, then puts the menus just under the selection's first line,
  *  inside the article's width. Every other item is a fixed label, so one that still does not fit fails the scene: no scene ships clipped.
  *    elision   -> graphemes off the selection's end, whole words where the language has them, then an ellipsis
- *    main menu -> under the selection's first line and over the lines below it, so the focus is that line plus the menus
- *                 whatever the language's line count
+ *    main menu -> under the selection's first line, over the lines below it; the scene's focus still unions the whole
+ *                 selection with both menus, and the submenu's bottom, not the selection's, sets that box's lower edge
  *    submenu   -> beside the open item; both stay inside the article's width */
 async function placeMenus(page: Page): Promise<void> {
   const clipped = await page.evaluate(() => {
