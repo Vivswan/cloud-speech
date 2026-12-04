@@ -769,6 +769,21 @@ describe("validation error classification", () => {
     expect(sanitizeDetail(text, server("different-key"))).toBe(shown);
   });
 
+  // Google's API key is 39 characters, one short of the opaque-token rule, so a body echoing one
+  // bare would pass every other rule. The fixtures are synthetic; the marker keeps the secret scan quiet.
+  it.each([
+    {
+      text: "API key AIzaSyExampleKey0123456789abcdefghijklm not valid", // gitleaks:allow
+      shown: "API key [redacted] not valid",
+    },
+    {
+      text: "AIzaSyExampleKey0123456789abcdefghijkl- rejected", // gitleaks:allow
+      shown: "[redacted] rejected",
+    },
+  ])("blanks a Google-shaped key by its prefix and length in $text", ({ text, shown }) => {
+    expect(sanitizeDetail(text, server("different-key"))).toBe(shown);
+  });
+
   it.each(["id_token", "refresh_token", "x-api-key", "client_secret", "API-KEY"])(
     "blanks the value after the label %s",
     (label) => {

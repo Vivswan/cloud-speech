@@ -652,4 +652,40 @@ describe("surfaceError", () => {
       }),
     });
   });
+
+  // Google's reading takes the feature name and the console link from the body, so a key-shaped
+  // value there reaches the sentence and the fix link; with no settings to blank from, the shape
+  // rules are all that stands between it and the banner and the toast. The flag read is the first
+  // storage read, so its rejection is the whole failure.
+  it("shape-redacts the sentence and drops the fix link too when settings cannot be read, so a key-shaped value never reaches the banner or the toast raw", async () => {
+    fakeBrowser.reset();
+    const toTab = vi.fn(async () => undefined);
+    Object.assign(fakeBrowser.tabs, { query: vi.fn(async () => [{ id: 7 }]), sendMessage: toTab });
+    const toPopup = vi.spyOn(fakeBrowser.runtime, "sendMessage").mockResolvedValue(undefined);
+    vi.spyOn(fakeBrowser.storage.local, "get").mockRejectedValue(new Error("storage unavailable"));
+    const key = "AIzaSyExampleKey0123456789abcdefghijklmnop";
+    const body = `${key} has not been used in project 42 before or it is disabled. Enable it by visiting https://console.cloud.google.com/apis/api/x/overview?key=${key} then retry.`;
+    const error = http("google", 403, body);
+    expect(describeFailure(error).action?.url).toContain(key);
+
+    await surfaceError(error);
+
+    const shown = {
+      title: TITLE,
+      message:
+        "This voice needs the [redacted] switched on in your Google Cloud TTS account. Turn it on, wait a minute, then try again.",
+      detail:
+        "ProviderHttpError: Google Cloud TTS synthesis failed: HTTP 403 ([redacted] has not been used in project 42 before or it is disabled. Enable it by visiting https://console.cloud.google.com/apis/api/x/overview then retry.)",
+    };
+    expect(toTab).toHaveBeenCalledExactlyOnceWith(7, {
+      to: "content",
+      id: "setError",
+      payload: { ...shown, labels: { details: "Details", dismiss: "Dismiss" } },
+    });
+    expect(toPopup).toHaveBeenCalledExactlyOnceWith({
+      to: "popup",
+      id: "backgroundError",
+      payload: { ...shown, providerId: "google" },
+    });
+  });
 });

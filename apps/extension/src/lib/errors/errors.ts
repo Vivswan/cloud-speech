@@ -53,6 +53,31 @@ const STOCK_MESSAGE: Record<FailureKind, MessageKey> = {
   unknown: "errors.unknown_message",
 };
 
+/** How one notice is made safe; the fix link is kept whole or dropped, since a blanked URL would lead nowhere. */
+interface Redaction {
+  /** Over the title, the message, and the fix link's label. */
+  blank: (text: string) => string;
+
+  /** Over the detail, which travels to the bug report. */
+  detail: (detail: string) => string;
+
+  /** Whether the fix link may stay. */
+  linkStays: (url: string) => boolean;
+}
+
+/** Shape alone, the fix link as it came: an inline notice shows the console link with its project. */
+const SHAPE_ONLY: Redaction = {
+  blank: redactSecrets,
+  detail: redactSecrets,
+  linkStays: () => true,
+};
+
+/** Shape alone, and a fix link the shape rules would change dropped: with the settings unread, nothing tells a key in it from a project id. */
+const SHAPE_ONLY_LINKS_SUSPECT: Redaction = {
+  ...SHAPE_ONLY,
+  linkStays: (url) => redactSecrets(url) === url,
+};
+
 interface Attribution {
   provider?: TtsProvider;
   description: ErrorDescription;
@@ -144,17 +169,25 @@ function toDescribedFailure(error: unknown, context: FailureContext): DescribedF
   return provider ? { words, detail, providerId: provider.id } : { words, detail };
 }
 
-/** Detail made safe by shape alone (redactSecrets), for a caller without the
- *  settings at hand. */
-function payloadOf({ words, detail }: DescribedFailure): ErrorPayload {
-  return { ...words, detail: redactSecrets(detail) };
+/** A provider's words come from its body too (a feature name, a console link),
+ *  so the redaction runs over every field, not the detail alone. */
+function payloadOf({ words, detail }: DescribedFailure, redaction: Redaction): ErrorPayload {
+  const safe: ErrorPayload = {
+    title: redaction.blank(words.title),
+    message: redaction.blank(words.message),
+    detail: redaction.detail(detail),
+  };
+  if (words.action && redaction.linkStays(words.action.url)) {
+    safe.action = { label: redaction.blank(words.action.label), url: words.action.url };
+  }
+  return safe;
 }
 
 /** Secrets a provider echoed back are blanked by shape: the detail reaches
  *  the bug report form, and the user's key must not travel with it.
  *  surfaceError also blanks the configured credential values themselves. */
 export function describeFailure(error: unknown, context: FailureContext = {}): ErrorPayload {
-  return payloadOf(toDescribedFailure(error, context));
+  return payloadOf(toDescribedFailure(error, context), SHAPE_ONLY);
 }
 
 /** A server that quotes the key it rejected would put it in Details and in
@@ -164,29 +197,24 @@ export function describeFailure(error: unknown, context: FailureContext = {}): E
  *  as a whole token; see configuredSpans in lib/errors/redaction.ts).
  *
  *  fix link carrying a value  -> dropped; blanked, it would lead nowhere
- *  settings unreadable        -> the shape-redacted payload is what the user sees
+ *  settings unreadable        -> SHAPE_ONLY_LINKS_SUSPECT
  */
 async function withoutCredentials(described: DescribedFailure): Promise<ErrorPayload> {
   let settings: Settings;
   try {
     settings = await getSettings();
   } catch {
-    return payloadOf(described);
+    return payloadOf(described, SHAPE_ONLY_LINKS_SUSPECT);
   }
   const configured = providerList.map(
     (provider) => [provider, credentialsFor(settings, provider.id)] as const,
   );
   const blank = (text: string) => redactCredentials(text, configured);
-  const { words, detail } = described;
-  const safe: ErrorPayload = {
-    title: blank(words.title),
-    message: blank(words.message),
-    detail: sanitizeDetail(detail, configured),
-  };
-  if (words.action && blank(words.action.url) === words.action.url) {
-    safe.action = { label: blank(words.action.label), url: words.action.url };
-  }
-  return safe;
+  return payloadOf(described, {
+    blank,
+    detail: (detail) => sanitizeDetail(detail, configured),
+    linkStays: (url) => blank(url) === url,
+  });
 }
 
 /** What surfaceError shows and what a voice issue records, so the picker
