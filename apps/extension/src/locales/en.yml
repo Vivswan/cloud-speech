@@ -31,6 +31,7 @@ errors:
   key_rejected_message: "Your $1 key was rejected. Check it in Settings, or pick a voice from another provider."
   permission_denied_message: "Your $1 key is not allowed to use speech. Give it permission in your $1 account, or pick a voice from another provider."
   api_disabled_message: "This voice needs the $2 switched on in your $1 account. Turn it on, wait a minute, then try again."
+  service_disabled_message: "A service this voice needs is switched off in your $1 account. Turn it on, wait a minute, then try again."
   billing_disabled_message: "Your $1 account needs billing switched on. Turn it on, wait a minute, then try again."
   quota_exhausted_message: "Your $1 account is out of credit. Add credit, or pick a voice from another provider."
   quota_used_up_message: "Your $1 account has used up its quota. Wait for it to reset or upgrade the plan, or pick a voice from another provider."

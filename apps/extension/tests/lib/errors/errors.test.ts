@@ -671,6 +671,8 @@ describe("surfaceError", () => {
 
   const SHORT_KEY = "short-secret-123";
   const GOOGLE_KEY = "AIzaSyExampleKey1234";
+  const WITHHELD =
+    "[detail withheld: settings could not be read in full, so credentials could not be redacted from it]";
   const withGoogle = {
     ...DEFAULT_SETTINGS,
     ...withProviderPrefs(DEFAULT_SETTINGS, "google", { credentials: { apiKey: GOOGLE_KEY } }),
@@ -683,98 +685,83 @@ describe("surfaceError", () => {
   };
   const unreadable = new Error("storage unavailable");
 
+  const flagRejects = {
+    cause: "the storage flag read rejects",
+    arrange: async () => {
+      await seedSettings(seeded);
+      vi.spyOn(fakeBrowser.storage.local, "get").mockRejectedValue(unreadable);
+    },
+  };
+  const settingsRejects = {
+    cause: "the settings read rejects after the flag resolved",
+    arrange: async () => {
+      await seedSettings(seeded);
+      vi.spyOn(fakeBrowser.storage.sync, "get").mockRejectedValue(unreadable);
+    },
+  };
+  const customSalvaged = {
+    cause: "the custom entry was salvaged away and the Google one recovered",
+    arrange: async () => {
+      await fakeBrowser.storage.sync.set({
+        settings: withMalformedCustomEntry(withGoogle, SHORT_KEY),
+      });
+      const settings = await getSettings();
+      expect(JSON.stringify(credentialsFor(settings, "custom"))).not.toContain(SHORT_KEY);
+      expect(credentialsFor(settings, "google")).toEqual({ apiKey: GOOGLE_KEY });
+    },
+  };
+
+  type ShapeOnly = ReturnType<typeof describeFailure>;
+  const googleEcho = {
+    echoed: "a Google key in the feature name and the console link",
+    error: http(
+      "google",
+      403,
+      `${GOOGLE_KEY} has not been used in project 42 before or it is disabled. Enable it by visiting https://console.cloud.google.com/apis/api/x/overview?key=${GOOGLE_KEY} then retry.`,
+    ),
+    message:
+      "A service this voice needs is switched off in your Google Cloud TTS account. Turn it on, wait a minute, then try again.",
+    providerId: "google",
+    control: (shapeOnly: ShapeOnly) => {
+      expect(shapeOnly.message).toContain(GOOGLE_KEY);
+      expect(shapeOnly.action?.url).toContain(GOOGLE_KEY);
+    },
+  };
+  const customEcho = {
+    echoed: "a short key beside a custom server's 404",
+    error: http("custom", 404, `Not Found (rejected credential ${SHORT_KEY})`),
+    message: "The server at that URL does not offer speech. Check the server URL in Settings.",
+    providerId: "custom",
+    control: (shapeOnly: ShapeOnly) => expect(shapeOnly.detail).toContain(SHORT_KEY),
+  };
+
   // The decode parses each provider entry whole (salvageEntries in lib/settings/storage.ts), so one
   // field the schema refuses loses that entry's credentials with it. A body carries a key past the
-  // shape rules in two ways: a short key into the detail, and Google's feature name and console link
-  // into the sentence and the fix link; each input's control shows the key in place first. A
-  // provider's own sentence key is locale text, so its advice (the custom 404) survives the fallback.
-  describe.each([
-    {
-      cause: "the storage flag read rejects",
-      arrange: async () => {
-        await seedSettings(seeded);
-        vi.spyOn(fakeBrowser.storage.local, "get").mockRejectedValue(unreadable);
-      },
-    },
-    {
-      cause: "the settings read rejects after the flag resolved",
-      arrange: async () => {
-        await seedSettings(seeded);
-        vi.spyOn(fakeBrowser.storage.sync, "get").mockRejectedValue(unreadable);
-      },
-    },
-    {
-      cause: "the custom entry was salvaged away and the Google one recovered",
-      arrange: async () => {
-        await fakeBrowser.storage.sync.set({
-          settings: withMalformedCustomEntry(withGoogle, SHORT_KEY),
-        });
-        const settings = await getSettings();
-        expect(JSON.stringify(credentialsFor(settings, "custom"))).not.toContain(SHORT_KEY);
-        expect(credentialsFor(settings, "google")).toEqual({ apiKey: GOOGLE_KEY });
-      },
-    },
-  ])("when $cause", ({ arrange }) => {
-    const inDetail = (shapeOnly: ReturnType<typeof describeFailure>) =>
-      expect(shapeOnly.detail).toContain(SHORT_KEY);
-    it.each([
-      {
-        echoed: "a short key in a custom server's body",
-        error: http("custom", 401, `Rejected credential ${SHORT_KEY}`),
-        key: SHORT_KEY,
-        message:
-          "Your OpenAI-compatible key was rejected. Check it in Settings, or pick a voice from another provider.",
-        providerId: "custom",
-        control: inDetail,
-      },
-      {
-        echoed: "a short key beside a custom server's 404",
-        error: http("custom", 404, `Not Found (rejected credential ${SHORT_KEY})`),
-        key: SHORT_KEY,
-        message: "The server at that URL does not offer speech. Check the server URL in Settings.",
-        providerId: "custom",
-        control: inDetail,
-      },
-      {
-        echoed: "a Google key in the feature name and the console link",
-        error: http(
-          "google",
-          403,
-          `${GOOGLE_KEY} has not been used in project 42 before or it is disabled. Enable it by visiting https://console.cloud.google.com/apis/api/x/overview?key=${GOOGLE_KEY} then retry.`,
-        ),
-        key: GOOGLE_KEY,
-        message:
-          "Your Google Cloud TTS key is not allowed to use speech. Give it permission in your Google Cloud TTS account, or pick a voice from another provider.",
-        providerId: "google",
-        control: (shapeOnly: ReturnType<typeof describeFailure>) => {
-          expect(shapeOnly.message).toContain(GOOGLE_KEY);
-          expect(shapeOnly.action?.url).toContain(GOOGLE_KEY);
-        },
-      },
-    ])(
-      "keeps $echoed out of every field and withholds the detail, so it never reaches the bug report",
-      async ({ error, key, message, providerId, control }) => {
-        fakeBrowser.reset();
-        Object.assign(fakeBrowser.tabs, { query: vi.fn(async () => []) });
-        const toPopup = vi.spyOn(fakeBrowser.runtime, "sendMessage").mockResolvedValue(undefined);
-        vi.spyOn(console, "warn").mockImplementation(() => {});
-        await arrange();
-        control(describeFailure(error));
+  // shape rules into the detail (a short key) and, for Google, into the sentence and the fix link;
+  // each echo's control shows the key in place first. A provider's own sentence key is locale text,
+  // so its advice (the custom 404) survives the fallback.
+  it.each([
+    { ...flagRejects, ...googleEcho },
+    { ...settingsRejects, ...googleEcho },
+    { ...customSalvaged, ...googleEcho },
+    { ...customSalvaged, ...customEcho },
+  ])(
+    "when $cause, keeps $echoed out of every field and withholds the detail, so it never reaches the bug report",
+    async ({ arrange, error, message, providerId, control }) => {
+      fakeBrowser.reset();
+      Object.assign(fakeBrowser.tabs, { query: vi.fn(async () => []) });
+      const toPopup = vi.spyOn(fakeBrowser.runtime, "sendMessage").mockResolvedValue(undefined);
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      await arrange();
+      control(describeFailure(error));
 
-        await surfaceError(error);
+      await surfaceError(error);
 
-        expect(toPopup).toHaveBeenCalledExactlyOnceWith({
-          to: "popup",
-          id: "backgroundError",
-          payload: {
-            title: TITLE,
-            message,
-            detail: expect.stringMatching(/^\[detail withheld: /),
-            providerId,
-          },
-        });
-        expect(JSON.stringify(toPopup.mock.calls)).not.toContain(key);
-      },
-    );
-  });
+      expect(toPopup).toHaveBeenCalledExactlyOnceWith({
+        to: "popup",
+        id: "backgroundError",
+        payload: { title: TITLE, message, detail: WITHHELD, providerId },
+      });
+    },
+  );
 });

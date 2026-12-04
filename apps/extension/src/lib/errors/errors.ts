@@ -142,15 +142,14 @@ interface DescribedFailure {
   providerId?: ProviderId;
 }
 
-/** The feature name and the fix link come from the body and go; a sentence
- *  key is locale text naming the provider alone and stays. api_disabled's
- *  stock sentence names the feature, so that kind without a sentence of its
- *  own reads as permission_denied, as the Save & test verdict already classes
- *  it (lib/messaging/provider-validation.ts). */
+/** The feature name comes from the body, and a provider's fix link may, so
+ *  both go; a sentence key is locale text naming the provider alone and stays.
+ *  api_disabled's stock sentence names the feature, so that kind without a
+ *  sentence of its own takes the one that does not. */
 function bodyFreeReading(description: ErrorDescription): ErrorDescription {
   const { kind, messageKey } = description;
   if (kind !== "api_disabled") return messageKey ? { kind, messageKey } : { kind };
-  return messageKey ? { kind, messageKey } : { kind: "permission_denied" };
+  return { kind, messageKey: messageKey ?? "errors.service_disabled_message" };
 }
 
 function toDescribedFailure(error: unknown, context: FailureContext): DescribedFailure {
@@ -162,7 +161,6 @@ function toDescribedFailure(error: unknown, context: FailureContext): DescribedF
     if (error.action) {
       words.action = { label: i18n.t(error.action.labelKey), url: error.action.url };
     }
-    // Locale keys and a fixed URL, nothing from a provider's body: its own stock form.
     return { words, stockWords: words, detail: error.detail };
   }
 
@@ -204,16 +202,13 @@ async function configuredCredentials(): Promise<ConfiguredCredentials> {
   return { values, complete: !record.dropped.includes("perProvider") };
 }
 
-/** A server that quotes the key it rejected would put it in Details and in
- *  the bug report, and a provider reading its own body can carry server text
- *  into the sentence and the fix link, so the configured values of every
- *  provider are blanked from every field (a value under four characters only
- *  as a whole token; see configuredSpans in lib/errors/redaction.ts).
+/** The configured values of every provider are blanked from every field: a
+ *  server can quote the key it rejected, and a provider reading its own body
+ *  can carry that text into the sentence and the fix link (a value under four
+ *  characters only as a whole token; configuredSpans in lib/errors/redaction.ts).
  *
  *  fix link carrying a value  -> dropped; blanked, it would lead nowhere
- *  credentials not all known  -> the stock words and the detail replaced by DETAIL_WITHHELD: a body can
- *                                echo a key the shape rules miss into the sentence, the fix link, and the
- *                                detail that travels to the bug report
+ *  credentials not all known  -> the stock words, the detail replaced by DETAIL_WITHHELD
  */
 async function withoutCredentials(described: DescribedFailure): Promise<ErrorPayload> {
   const { values, complete } = await configuredCredentials();

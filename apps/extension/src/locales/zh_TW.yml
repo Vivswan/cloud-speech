@@ -31,6 +31,7 @@ errors:
   key_rejected_message: "您的 $1 金鑰被拒絕。請在設定中檢查, 或選擇其他服務商的語音。"
   permission_denied_message: "您的 $1 金鑰沒有語音使用權限。請在您的 $1 帳戶中授予權限, 或選擇其他服務商的語音。"
   api_disabled_message: "此語音需要在您的 $1 帳戶中開啟 $2。開啟後請等待一分鐘再試。"
+  service_disabled_message: "此語音所需的某項服務在您的 $1 帳戶中尚未開啟。開啟後請等待一分鐘再試。"
   billing_disabled_message: "您的 $1 帳戶需要開啟帳務。開啟後請等待一分鐘再試。"
   quota_exhausted_message: "您的 $1 帳戶額度已用完。請儲值, 或選擇其他服務商的語音。"
   quota_used_up_message: "您的 $1 帳戶配額已用完。請等待配額重設或升級方案, 或選擇其他服務商的語音。"

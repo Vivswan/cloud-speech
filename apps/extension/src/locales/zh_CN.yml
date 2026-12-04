@@ -31,6 +31,7 @@ errors:
   key_rejected_message: "您的 $1 密钥被拒绝。请在设置中检查, 或选择其他服务商的语音。"
   permission_denied_message: "您的 $1 密钥没有语音使用权限。请在您的 $1 账户中授予权限, 或选择其他服务商的语音。"
   api_disabled_message: "此语音需要在您的 $1 账户中开启 $2。开启后请等待一分钟再试。"
+  service_disabled_message: "此语音所需的某项服务在您的 $1 账户中尚未开启。开启后请等待一分钟再试。"
   billing_disabled_message: "您的 $1 账户需要开启结算。开启后请等待一分钟再试。"
   quota_exhausted_message: "您的 $1 账户余额已用完。请充值, 或选择其他服务商的语音。"
   quota_used_up_message: "您的 $1 账户配额已用完。请等待配额重置或升级套餐, 或选择其他服务商的语音。"

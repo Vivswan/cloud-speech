@@ -275,7 +275,8 @@ describe("background failure notices", () => {
       expect(await surfaced()).toEqual({
         title: "settings.validation_unknown_title",
         message: "errors.unknown_message[|]",
-        detail: expect.stringMatching(/^\[detail withheld: /),
+        detail:
+          "[detail withheld: settings could not be read in full, so credentials could not be redacted from it]",
       });
     } finally {
       get.mockRestore();
