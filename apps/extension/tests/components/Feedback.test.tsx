@@ -6,7 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { parse } from "yaml";
 import { z } from "zod";
-import { Feedback, MAX_REPORT_DETAIL_URL_BYTES } from "@/components/app/views/Feedback";
+import {
+  Feedback,
+  INSTALL_SOURCE_READ_TIMEOUT_MS,
+  MAX_REPORT_DETAIL_URL_BYTES,
+} from "@/components/app/views/Feedback";
 import {
   clearBackgroundError,
   getLastReportedError,
@@ -94,6 +98,7 @@ describe("Feedback issue links", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.useRealTimers();
     Object.defineProperty(navigator, "userAgent", { configurable: true, value: originalUserAgent });
   });
 
@@ -271,27 +276,42 @@ describe("Feedback issue links", () => {
         const url = new URL(create.mock.calls[0]?.[0]?.url ?? "");
         expect(url.searchParams.get("listing")).toBe("Firefox Add-ons");
       });
+
+      it("a read that never settles still opens the form, with Built from source", async () => {
+        vi.useFakeTimers();
+        vi.spyOn(fakeBrowser.management, "getSelf").mockReturnValue(new Promise(() => {}) as never);
+        const create = vi.spyOn(fakeBrowser.tabs, "create").mockReturnValue(undefined);
+        render(<Feedback />);
+        // The wait is the click's, not the render's: a timer started at render would be up by now.
+        await vi.advanceTimersByTimeAsync(INSTALL_SOURCE_READ_TIMEOUT_MS);
+
+        fireEvent.click(screen.getByText("feedback.report_bug"));
+        await vi.advanceTimersByTimeAsync(INSTALL_SOURCE_READ_TIMEOUT_MS - 1);
+        expect(create).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+
+        expect(create).toHaveBeenCalledTimes(1);
+        const url = new URL(create.mock.calls[0]?.[0]?.url ?? "");
+        expect(url.searchParams.get("listing")).toBe("Built from source");
+      });
     });
 
-    describe.skipIf(import.meta.env.FIREFOX)(
-      "Chrome reads the manifest's update_url, as before",
-      () => {
-        it("a store install reports Chrome Web Store in the click itself", () => {
-          vi.spyOn(fakeBrowser.runtime, "getManifest").mockReturnValue({
-            ...manifest,
-            update_url: "https://clients2.google.com/service/update2/crx",
-          });
-          const create = vi.spyOn(fakeBrowser.tabs, "create").mockReturnValue(undefined);
-          render(<Feedback />);
-
-          fireEvent.click(screen.getByText("feedback.report_bug"));
-
-          // Synchronous, as before this change: no read to await on Chrome.
-          expect(create).toHaveBeenCalledTimes(1);
-          const url = new URL(create.mock.calls[0]?.[0]?.url ?? "");
-          expect(url.searchParams.get("listing")).toBe("Chrome Web Store");
+    describe.skipIf(import.meta.env.FIREFOX)("Chrome reads the manifest's update_url", () => {
+      it("a store install reports Chrome Web Store in the click itself", () => {
+        vi.spyOn(fakeBrowser.runtime, "getManifest").mockReturnValue({
+          ...manifest,
+          update_url: "https://clients2.google.com/service/update2/crx",
         });
-      },
-    );
+        const create = vi.spyOn(fakeBrowser.tabs, "create").mockReturnValue(undefined);
+        render(<Feedback />);
+
+        fireEvent.click(screen.getByText("feedback.report_bug"));
+
+        // No read to await on Chrome: the tab opens in the click.
+        expect(create).toHaveBeenCalledTimes(1);
+        const url = new URL(create.mock.calls[0]?.[0]?.url ?? "");
+        expect(url.searchParams.get("listing")).toBe("Chrome Web Store");
+      });
+    });
   });
 });

@@ -15,6 +15,9 @@ export const INSTALL_SOURCES = {
   source: "Built from source",
 } as const;
 
+// How long a click waits for Firefox's install-source read before the form opens anyway.
+export const INSTALL_SOURCE_READ_TIMEOUT_MS = 300;
+
 /** "Chrome 120.0.6099.109", or undefined when the user agent hides the version. */
 function browserEnvironment(): string | undefined {
   const ua = import.meta.env.FIREFOX
@@ -30,6 +33,15 @@ function chromeInstallSource(): string {
 
 async function firefoxInstallSource(): Promise<string> {
   return (await isFirefoxStoreInstall()) ? INSTALL_SOURCES.firefox : INSTALL_SOURCES.source;
+}
+
+/** The read's answer, or "Built from source" once INSTALL_SOURCE_READ_TIMEOUT_MS has passed without one. */
+function settledOrFallback(read: Promise<string>): Promise<string> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const fallback = new Promise<string>((resolve) => {
+    timer = setTimeout(() => resolve(INSTALL_SOURCES.source), INSTALL_SOURCE_READ_TIMEOUT_MS);
+  });
+  return Promise.race([read, fallback]).finally(() => clearTimeout(timer));
 }
 
 /** GitHub answers a request line above roughly 8 KB with 414; the other fields and the heading stay under 1 KB. */
@@ -88,9 +100,7 @@ function openBugReport(source: string): void {
   openIssue("bug_report.yml", bugReportFields(source));
 }
 
-/** Firefox's management.getSelf read starts with the view's first render and the click awaits that
- *  same promise, so an early click sends the settled label, never a guess. Chrome reads the manifest
- *  at the click, as it always did. */
+/** Firefox waits for the read started at first render: it may still name an Add-ons install. */
 function useBugReport(): () => void {
   const [firefoxSource] = useState(() => (import.meta.env.FIREFOX ? firefoxInstallSource() : null));
 
@@ -99,7 +109,7 @@ function useBugReport(): () => void {
       openBugReport(chromeInstallSource());
       return;
     }
-    void firefoxSource.then(openBugReport);
+    void settledOrFallback(firefoxSource).then(openBugReport);
   };
 }
 
