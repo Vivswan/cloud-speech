@@ -86,9 +86,9 @@ export const SettingsSchema = z.strictObject({
   schemaVersion: z.literal(SETTINGS_VERSION).default(SETTINGS_VERSION),
   perProvider: PerProviderSchema.default({}),
   selection: SelectionSchema.nullable().default(null),
-  /** The user's picks (selectVoice, and the pick handed over from a
-   *  single-provider install). The automatic fallback never writes it, so
-   *  lib/settings/reconcile.ts reads it as proof the user chose a voice. */
+  /** The user's picks, each under the language it was made in. The automatic
+   *  fallback never writes it, so lib/settings/reconcile.ts reads any entry,
+   *  whatever its language, as proof the user chose that voice. */
   voicesByLanguage: z.record(z.string(), VoiceRefSchema).default({}),
   /** Composite `providerId:voiceId` keys. */
   favorites: z.array(z.string()).default([]),

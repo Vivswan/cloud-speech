@@ -9,7 +9,7 @@ import {
   startFakeSpeechServer,
 } from "./fake-provider/server";
 import { background, type ExtensionSession, launchExtension, readPlayback } from "./fixtures";
-import { playingWithSound } from "./playback-waits";
+import { playbackReaches, playingWithSound } from "./playback-waits";
 import { relaunchExtension } from "./relaunch";
 
 // Installing this build over a profile an earlier build left behind: the user's voice, engine,
@@ -50,6 +50,7 @@ declare const chrome: {
     local: { clear(): Promise<void> };
     session: { get(key: string): Promise<Record<string, unknown>> };
   };
+  runtime: { sendMessage(message: unknown): Promise<unknown> };
 };
 
 async function syncArea(extension: ExtensionSession): Promise<Record<string, unknown>> {
@@ -164,8 +165,17 @@ const POLLY_VOICES = [
   },
 ];
 
-/** The voice list only: no suite below reads through Polly, so a synthesis sent there fails loudly. */
-async function stubPolly(context: BrowserContext): Promise<void> {
+/** One synthesis as stubPolly recorded it: accessKeyId from the SigV4 Authorization header, the rest from the JSON body. */
+interface PollySynthesis {
+  voice: string;
+  engine: string;
+  format: string;
+  accessKeyId: string;
+  text: string;
+}
+
+async function stubPolly(context: BrowserContext): Promise<{ syntheses: PollySynthesis[] }> {
+  const syntheses: PollySynthesis[] = [];
   await context.route(`https://polly.${POLLY_REGION}.amazonaws.com/**`, async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
@@ -173,8 +183,22 @@ async function stubPolly(context: BrowserContext): Promise<void> {
       await route.fulfill({ json: { Voices: POLLY_VOICES } });
       return;
     }
+    if (request.method() === "POST" && path === "/v1/speech") {
+      const body = request.postDataJSON() as Record<string, string>;
+      const signature = request.headers().authorization ?? "";
+      syntheses.push({
+        voice: body.VoiceId ?? "",
+        engine: body.Engine ?? "",
+        format: body.OutputFormat ?? "",
+        accessKeyId: /Credential=([^/]+)\//.exec(signature)?.[1] ?? "",
+        text: body.Text ?? "",
+      });
+      await route.fulfill(audioReply());
+      return;
+    }
     await route.fulfill({ status: 404, body: `no Polly stub for ${request.method()} ${path}` });
   });
+  return { syntheses };
 }
 
 const AZURE_REGION = "eastus";
@@ -352,6 +376,7 @@ test.describe("over the first versioned settings object", () => {
   let extension: ExtensionSession;
   let freshVersion: number;
   let azure: { syntheses: AzureSynthesis[] };
+  let polly: { syntheses: PollySynthesis[] };
   let seed: ReturnType<typeof versionedSettings>;
 
   test.beforeAll(async () => {
@@ -359,7 +384,7 @@ test.describe("over the first versioned settings object", () => {
     ({ extension, freshVersion } = await installOver("cloud-speech-v1-object-e2e-", {
       settings: seed,
     }));
-    await stubPolly(extension.context);
+    polly = await stubPolly(extension.context);
     azure = await stubAzure(extension.context);
   });
 
@@ -471,6 +496,44 @@ test.describe("over the first versioned settings object", () => {
       expect(ssml).toContain('style="cheerful"');
     }
     expectSandboxTextSpoken(syntheses.map(({ ssml }) => ssml));
+  });
+
+  test("after picking Joanna, a read plays through Polly signed with the stored key", async () => {
+    const page = await openPopup(extension, "Preferences");
+    await labeled(page, "Voice", "button").click();
+    // One row per engine, the provider's first engine first; the engine the pick
+    // stored is read back below, so the request is held to that, not to a guess.
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /^Joanna\b/ })
+      .first()
+      .click();
+    await expect(labeled(page, "Voice", "button")).toContainText("Amazon Polly");
+    await expect
+      .poll(async () => (await syncArea(extension)).settings, {
+        message: "the pick landed in sync",
+      })
+      .toMatchObject({ selection: { providerId: "polly", voiceId: "Joanna" } });
+    const { selection } = (await syncArea(extension)).settings as { selection: { model: string } };
+    // The Azure read above still sounds, or sits paused at its end, and the popup has no stop
+    // control: the shared button would pause or resume it. The stop goes as a control would send it.
+    await page.evaluate(() => chrome.runtime.sendMessage({ to: "background", id: "stopReading" }));
+    await playbackReaches(() => readPlayback(extension), "idle");
+    await page.close();
+
+    const before = polly.syntheses.length;
+    await readSandboxText(extension);
+    const syntheses = polly.syntheses.slice(before);
+    expect(
+      syntheses.map(({ voice, engine, accessKeyId }) => ({ voice, engine, accessKeyId })),
+    ).toEqual(
+      Array(SANDBOX_CHUNKS.length).fill({
+        voice: "Joanna",
+        engine: selection.model,
+        accessKeyId: POLLY_ACCESS_KEY_ID,
+      }),
+    );
+    expectSandboxTextSpoken(syntheses.map(({ text }) => text));
   });
 
   test("no popup console errors", () => {

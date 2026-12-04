@@ -41,8 +41,8 @@ interface Pair {
 
 /** selectVoice records every user pick in voicesByLanguage and the automatic
  *  fallback never does, so that memory is the provenance. Any language
- *  counts: a pick handed over from a single-provider listing is remembered
- *  under the voice's own language, not necessarily the current one. */
+ *  counts: a remembered pick may sit under the voice's own language rather
+ *  than the current one. */
 function userPicked(settings: Settings, voice: NormalizedVoice): boolean {
   return Object.values(settings.voicesByLanguage).some(
     (ref) => ref.providerId === voice.providerId && ref.voiceId === voice.id,

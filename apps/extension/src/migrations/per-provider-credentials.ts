@@ -29,7 +29,7 @@ interface SelectedVoiceV1 {
   voiceId: string;
 }
 
-/** Schema v1 as shipped in 2.0.0, frozen. */
+/** The v1 shape this step reads, frozen. */
 export interface SettingsV1 {
   schemaVersion: 1;
   credentials: Partial<Record<ProviderId, Record<string, string>>>;
