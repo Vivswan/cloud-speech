@@ -120,14 +120,21 @@ jobs:
         with:
           firefox-version: latest
 
-      # Firefox aborts audio-only playback when it finds no output device, and the runner has no sound server.
-      - name: Start a PulseAudio null sink
+      # Firefox aborts audio-only playback when it finds no output device, and the runner has no sound server. pipewire-pulse
+      # speaks PulseAudio without pulseaudio's libasound2-plugins and the video codecs behind it (55 packages, 40 MB, which
+      # twice ran past the job's cap). No systemd user session here: pipewire itself execs the session manager and the
+      # pulse server, whose fallback sink appears as soon as the graph has no other sink.
+      - name: Start a PipeWire null sink
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
-          pulseaudio --start --exit-idle-time=-1
-          pactl load-module module-null-sink sink_name=e2e
-          pactl set-default-sink e2e
+          sudo apt-get install -y --no-install-recommends pipewire-pulse wireplumber pulseaudio-utils
+          export XDG_RUNTIME_DIR="$RUNNER_TEMP/pipewire"
+          echo "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR" >> "$GITHUB_ENV"
+          install -d -m 700 "$XDG_RUNTIME_DIR"
+          mkdir -p ~/.config/pipewire/pipewire.conf.d
+          echo 'context.exec = [ { path = "/usr/bin/wireplumber" args = "" } { path = "/usr/bin/pipewire-pulse" args = "" } ]' > ~/.config/pipewire/pipewire.conf.d/e2e.conf
+          pipewire > "$XDG_RUNTIME_DIR/pipewire.log" 2>&1 &
+          timeout 15 sh -c 'until pactl list short sinks 2> /dev/null | grep -q .; do sleep 0.2; done' || { cat "$XDG_RUNTIME_DIR/pipewire.log"; exit 1; }
 
       - name: Run Firefox extension smoke
         run: bun run test:e2e:firefox
