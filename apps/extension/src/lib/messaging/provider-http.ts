@@ -1,19 +1,21 @@
 import { PROVIDER_NAMES, type ProviderId } from "@cloud-speech/constants";
-import { redactValues } from "@/lib/errors/redaction";
 import type { ErrorDescription, FailureKind, TtsProvider } from "@/providers/types";
 import { isAbortError } from "./slot";
 
 export type ProviderOperation = "synthesis" | "voices" | "validation";
 
-/** A synthesis names the text it sent, so the detail can drop it: a FastAPI server's 422 quotes
- *  the rejected input back, and the detail rides into the bug-report URL. The other operations
- *  send no text of the user's. */
+/** A synthesis names the text it sent, so the redaction can blank it out of the detail: a FastAPI
+ *  server's 422 quotes the rejected input back, and the detail rides into the bug-report URL. The
+ *  other operations send no text of the user's. */
 export type ProviderRequest =
   | Exclude<ProviderOperation, "synthesis">
   | { operation: "synthesis"; text: string };
 
 /** Carries the status so the validation classifier and the retry policy never
- *  parse it out of text. A 2xx whose body is not audio counts too. */
+ *  parse it out of text. A 2xx whose body is not audio counts too. A synthesis
+ *  error also carries the text it sent (`sentText`), for the redaction to blank
+ *  out of the detail; the field is never appended to the message, which holds
+ *  the detail as served until that redaction runs. */
 export class ProviderHttpError extends Error {
   /** Set so String(error) and the console line name the class; classification goes by `instanceof`. */
   override readonly name = "ProviderHttpError";
@@ -26,6 +28,7 @@ export class ProviderHttpError extends Error {
     readonly operation: ProviderOperation,
     readonly status: number,
     readonly detail = "",
+    readonly sentText = "",
   ) {
     const summary = `${PROVIDER_NAMES[provider]} ${operation} failed: HTTP ${status}`;
     super(detail ? `${summary} (${detail})` : summary);
@@ -35,9 +38,6 @@ export class ProviderHttpError extends Error {
 
 /** The detail of a 2xx synthesis answer that carried no audio bytes. */
 export const NO_AUDIO_DETAIL = "no audio in the response";
-
-/** Stands in for the sent text wherever an error body echoed it. */
-export const TEXT_OMITTED = "[text omitted]";
 
 /** A proxy's login page, a plain-text quota notice, or an error object sent
  *  with the wrong status would play as silence or noise. Audio types,
@@ -55,6 +55,10 @@ function operationOf(request: ProviderRequest): ProviderOperation {
   return typeof request === "string" ? request : request.operation;
 }
 
+function sentTextOf(request: ProviderRequest): string {
+  return typeof request === "string" ? "" : request.text;
+}
+
 /** Zero bytes would play as silence and later read as "audio is gone" with no
  *  hint that the service returned nothing, so an empty 2xx is an error that
  *  names it. */
@@ -69,7 +73,14 @@ export async function audioBytes(
   }
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes.byteLength === 0) {
-    throw new ProviderHttpError(provider, operationOf(request), response.status, NO_AUDIO_DETAIL);
+    const { status } = response;
+    throw new ProviderHttpError(
+      provider,
+      operationOf(request),
+      status,
+      NO_AUDIO_DETAIL,
+      sentTextOf(request),
+    );
   }
   return bytes;
 }
@@ -122,56 +133,29 @@ export async function providerHttpError(
   response: Response,
   fallbackDetail = "",
 ): Promise<ProviderHttpError> {
-  const detail = (await errorDetail(response, request)) || fallbackDetail;
-  return new ProviderHttpError(provider, operationOf(request), response.status, detail);
+  const detail = (await errorDetail(response)) || fallbackDetail;
+  const { status } = response;
+  return new ProviderHttpError(provider, operationOf(request), status, detail, sentTextOf(request));
 }
 
 /** An OpenAI/Google style `{ error: { message } }` envelope is unwrapped;
  *  anything else is trimmed but never truncated, since the server's text is
- *  often the only clue the user gets. The sent text leaves either way, and a
- *  raw body loses it before the trim: a text with edge spaces echoed verbatim
- *  must still match. */
-async function errorDetail(response: Response, request: ProviderRequest): Promise<string> {
-  let body: string;
+ *  often the only clue the user gets. */
+async function errorDetail(response: Response): Promise<string> {
+  let text: string;
   try {
-    body = await response.text();
+    text = (await response.text()).trim();
   } catch (error) {
     // A cancellation mid-read stays a cancellation; otherwise the status alone
     // will have to do.
     if (isAbortError(error)) throw error;
     return "";
   }
-  const message = envelopeMessage(body.trim());
-  if (message !== undefined) return withoutSentText(message, request);
-  return withoutSentText(body, request).trim();
-}
-
-function envelopeMessage(body: string): string | undefined {
   try {
-    const message = (JSON.parse(body) as { error?: { message?: unknown } } | null)?.error?.message;
-    return typeof message === "string" && message ? message : undefined;
+    const message = (JSON.parse(text) as { error?: { message?: unknown } } | null)?.error?.message;
+    if (typeof message === "string" && message) return message;
   } catch {
-    // Not JSON: the body is the detail.
-    return undefined;
+    // Not JSON: the text is the detail.
   }
-}
-
-/** Runs on the detail the envelope decided on, not on the raw body: a selection reading "error"
- *  would otherwise rename the envelope's key and defeat the unwrapping. The redaction finds the
- *  text in the spellings a body can carry (as served, JSON-escaped, `\uXXXX` for non-ASCII) and
- *  merges overlapping echoes into one mark. */
-function withoutSentText(detail: string, request: ProviderRequest): string {
-  if (typeof request === "string") return detail;
-
-  const { text } = request;
-  const spellings = new Set([
-    text,
-    // fetch's UTF-8 decoder dropped a byte-order mark that opened the body, so the text as that
-    // decoder would have read it.
-    new TextDecoder().decode(new TextEncoder().encode(text)),
-    // The redaction decodes escapes left to right as JSON would; a plain-text backslash just
-    // before an escaped echo shifts that reading, so the escaped spelling is looked for as is.
-    JSON.stringify(text).slice(1, -1),
-  ]);
-  return redactValues(detail, [...spellings], TEXT_OMITTED);
+  return text;
 }

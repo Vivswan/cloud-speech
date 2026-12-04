@@ -1,3 +1,4 @@
+import { stringToUint8Array, uint8ArrayToString } from "uint8array-extras";
 import type { TtsProvider } from "@/providers/types";
 
 // Pure text redaction, imported by the page-injected content script through
@@ -234,12 +235,13 @@ function decoded(view: View, decoders: ReadonlyArray<(text: string) => Edit[]>):
  *
  *  Under WHOLE_TOKEN_BELOW characters, only a whole token counts, in each view, or ordinary words would be damaged:
  *  "abc" in "Rejected credential abc" -> blanked, "abc" inside "abcdef" -> kept.
+ *  `elsewhere` are spans other rules blank, so a short value beside one still stands alone.
  */
 function configuredSpans(
   text: string,
   values: readonly string[],
   dropped: ReadonlyArray<[number, number]> = [],
-  shaped: readonly Span[] = [],
+  elsewhere: readonly Span[] = [],
 ): Span[] {
   const intact: View = { text, origin: (index) => [index, index + 1] };
   const drops = dropped.map(([start, end]): Edit => [start, end, ""]);
@@ -257,7 +259,7 @@ function configuredSpans(
   const long = values
     .filter((value) => value.length >= WHOLE_TOKEN_BELOW)
     .flatMap((value) => found(value, () => true));
-  const going = mergeSpans([...shaped, ...dropped, ...long]);
+  const going = mergeSpans([...elsewhere, ...dropped, ...long]);
   const blankedIn =
     ({ origin }: View) =>
     (index: number) =>
@@ -270,11 +272,22 @@ function configuredSpans(
   return [...long, ...short];
 }
 
-/** A span to replace: marked with the caller's marker (a secret, a sent text) or dropped without a trace (a URL's query). */
+/** The marker a secret is blanked under. */
+const REDACTED = "[redacted]";
+
+/** Spans blanked under one marker. */
+interface Marks {
+  spans: readonly Span[];
+  marker: string;
+}
+
+/** A span to replace, rendered as its marker, "" for a drop (a URL's query). `rank` is the index
+ *  of the group it came from, drops last; the lowest wins when spans merge. */
 interface Replacement {
   start: number;
   end: number;
-  marked: boolean;
+  marker: string;
+  rank: number;
 }
 
 function mergeSpans(spans: readonly Span[]): Array<[number, number]> {
@@ -305,33 +318,38 @@ function outsideDrops(
 }
 
 /** Overlapping spans merge before anything is replaced, so no rule can cut
- *  another's match in two and leave a fragment behind. The text is never
- *  truncated: the user must be able to read the provider's full error. */
+ *  another's match in two and leave a fragment behind; a span merged across
+ *  groups takes the earliest group's marker. The text is never truncated: the
+ *  user must be able to read the provider's full error. */
 function redactSpans(
   text: string,
-  blanked: readonly Span[],
+  groups: readonly Marks[],
   dropped: readonly Span[] = [],
-  marker = "[redacted]",
 ): string {
   const drops = mergeSpans(dropped);
-  const marks = outsideDrops(mergeSpans(blanked), drops);
+  const replacements: Replacement[] = [
+    ...groups.flatMap(({ spans, marker }, rank) =>
+      outsideDrops(mergeSpans(spans), drops).map(([start, end]) => ({ start, end, marker, rank })),
+    ),
+    ...drops.map(([start, end]) => ({ start, end, marker: "", rank: groups.length })),
+  ];
   const merged: Replacement[] = [];
-  for (const { start, end, marked } of [
-    ...marks.map(([start, end]) => ({ start, end, marked: true })),
-    ...drops.map(([start, end]) => ({ start, end, marked: false })),
-  ].sort((a, b) => a.start - b.start)) {
+  for (const next of replacements.sort((a, b) => a.start - b.start)) {
     const last = merged[merged.length - 1];
-    if (last && start <= last.end) {
-      last.end = Math.max(last.end, end);
-      last.marked ||= marked;
+    if (last && next.start <= last.end) {
+      last.end = Math.max(last.end, next.end);
+      if (next.rank < last.rank) {
+        last.marker = next.marker;
+        last.rank = next.rank;
+      }
     } else {
-      merged.push({ start, end, marked });
+      merged.push({ ...next });
     }
   }
   let redacted = "";
   let cursor = 0;
-  for (const { start, end, marked } of merged) {
-    redacted += text.slice(cursor, start) + (marked ? marker : "");
+  for (const { start, end, marker } of merged) {
+    redacted += text.slice(cursor, start) + marker;
     cursor = end;
   }
   return redacted + text.slice(cursor);
@@ -340,7 +358,7 @@ function redactSpans(
 /** A diagnostic made safe by shape alone, for a detail whose configured
  *  credential values are not at hand. */
 export function redactSecrets(text: string): string {
-  return redactSpans(text, shapedSpans(text), urlSecretSpans(text));
+  return redactSpans(text, [{ spans: shapedSpans(text), marker: REDACTED }], urlSecretSpans(text));
 }
 
 type Configured = Iterable<readonly [TtsProvider, Record<string, string>]>;
@@ -352,15 +370,51 @@ function configuredValues(credentials: Configured): string[] {
 /** Only the configured values, nothing by shape: for a field that is not a
  *  diagnostic (a sentence, a link) and must keep its shape, query and all. */
 export function redactCredentials(text: string, credentials: Configured): string {
-  return redactSpans(text, configuredSpans(text, configuredValues(credentials)));
+  const spans = configuredSpans(text, configuredValues(credentials));
+  return redactSpans(text, [{ spans, marker: REDACTED }]);
 }
 
-/** `values` blanked under the caller's `marker` wherever the text echoes them, in every spelling
- *  configuredSpans reads (as served, JSON-escaped, percent-encoded, stacked); a value under
- *  WHOLE_TOKEN_BELOW characters only as a whole token. For a value that is not a credential: the
- *  text a synthesis sent, which a server's error body can quote back. */
-export function redactValues(text: string, values: readonly string[], marker: string): string {
-  return redactSpans(text, configuredSpans(text, values), [], marker);
+/** A group of values blanked under one marker. */
+export interface ValueGroup {
+  values: readonly string[];
+  marker: string;
+}
+
+/** The spellings a body can carry a value in beyond what configuredSpans decodes: as fetch's
+ *  UTF-8 decoder would have read it (a byte-order mark that opens the body is dropped), trimmed
+ *  (the detail is, so a value echoed at its edge lost its own edge spaces), and JSON-escaped as
+ *  is (a plain-text backslash just before an escaped echo shifts the decoder's left-to-right
+ *  reading). */
+function spellings(value: string): string[] {
+  const asRead = uint8ArrayToString(stringToUint8Array(value));
+  return [...new Set([value, asRead, value.trim(), JSON.stringify(value).slice(1, -1)])];
+}
+
+/** `groups` blanked in one pass, each under its own marker, wherever the text echoes a value in
+ *  the spellings configuredSpans reads (as served, JSON-escaped, percent-encoded, stacked) or
+ *  `spellings` adds; a value under WHOLE_TOKEN_BELOW characters only as a whole token. The groups
+ *  are in priority order: a span merged across them takes the earliest group's marker, so a sent
+ *  text inside an echoed credential leaves the credential marked whole. */
+export function redactValues(text: string, groups: readonly ValueGroup[]): string {
+  const spelled = groups.map(({ values, marker }) => ({
+    values: values.flatMap(spellings),
+    marker,
+  }));
+  // A short value's whole-token test must see every group's long spans, or a short credential
+  // followed by a sent text would stand while the text goes.
+  const long = spelled.flatMap(({ values }) =>
+    configuredSpans(
+      text,
+      values.filter((value) => value.length >= WHOLE_TOKEN_BELOW),
+    ),
+  );
+  return redactSpans(
+    text,
+    spelled.map(({ values, marker }) => ({
+      spans: configuredSpans(text, values, [], long),
+      marker,
+    })),
+  );
 }
 
 function credentialValues(provider: TtsProvider, credentials: Record<string, string>): string[] {
@@ -377,9 +431,6 @@ function credentialValues(provider: TtsProvider, credentials: Record<string, str
 export function sanitizeDetail(text: string, credentials: Configured): string {
   const dropped = mergeSpans(urlSecretSpans(text));
   const shaped = shapedSpans(text);
-  return redactSpans(
-    text,
-    [...shaped, ...configuredSpans(text, configuredValues(credentials), dropped, shaped)],
-    dropped,
-  );
+  const configured = configuredSpans(text, configuredValues(credentials), dropped, shaped);
+  return redactSpans(text, [{ spans: [...shaped, ...configured], marker: REDACTED }], dropped);
 }

@@ -161,7 +161,7 @@ async function synthesizeChunk(
   // silence, so it is reported as an answer without audio.
   if (bytes === undefined || bytes.byteLength === 0) {
     const status = response.$metadata.httpStatusCode ?? 200;
-    throw new ProviderHttpError("polly", "synthesis", status, NO_AUDIO_DETAIL);
+    throw new ProviderHttpError("polly", "synthesis", status, NO_AUDIO_DETAIL, ssml ?? plain);
   }
   return bytes;
 }
