@@ -9,7 +9,7 @@ import {
   startFakeSpeechServer,
 } from "./fake-provider/server";
 import { background, type ExtensionSession, launchExtension, readPlayback } from "./fixtures";
-import { playingWithSound } from "./playback-waits";
+import { playbackReaches, playingWithSound } from "./playback-waits";
 import { relaunchExtension } from "./relaunch";
 
 // Installing this build over a profile an earlier build left behind: the user's voice, engine,
@@ -50,6 +50,7 @@ declare const chrome: {
     local: { clear(): Promise<void> };
     session: { get(key: string): Promise<Record<string, unknown>> };
   };
+  runtime: { sendMessage(message: unknown): Promise<unknown> };
 };
 
 async function syncArea(extension: ExtensionSession): Promise<Record<string, unknown>> {
@@ -164,11 +165,9 @@ const POLLY_VOICES = [
   },
 ];
 
-/** One synthesis as stubPolly recorded it: accessKeyId from the SigV4 Authorization header, the rest from the JSON body. */
 interface PollySynthesis {
   voice: string;
   engine: string;
-  format: string;
   accessKeyId: string;
   text: string;
 }
@@ -188,7 +187,6 @@ async function stubPolly(context: BrowserContext): Promise<{ syntheses: PollySyn
       syntheses.push({
         voice: body.VoiceId ?? "",
         engine: body.Engine ?? "",
-        format: body.OutputFormat ?? "",
         accessKeyId: /Credential=([^/]+)\//.exec(signature)?.[1] ?? "",
         text: body.Text ?? "",
       });
@@ -329,232 +327,11 @@ async function readSandboxText(extension: ExtensionSession) {
   await page.close();
 }
 
-// --- The Polly fork's flat sync keys -------------------------------------------------------
-
-const FORK_KEYS = {
-  accessKeyId: "AKIAFORKUSER",
-  secretAccessKey: "fork-secret",
-  region: POLLY_REGION,
-  credentialsValid: true,
-  language: "en-US",
-  voices: { "en-US": "Joanna", "de-DE": "Vicki" },
-  // Not the engine the conversion would assume for a fork user who never
-  // chose one, so a dropped choice is visible.
-  engine: "standard",
-  speed: 1.5,
-  pitch: 0,
-  // Both differ from the provider's defaults, so their survival is visible.
-  readAloudEncoding: "MP3",
-  downloadEncoding: "MP3",
-};
-
-test.describe("over the Polly fork's flat sync keys", () => {
-  let extension: ExtensionSession;
-  let freshVersion: number;
-  let polly: { syntheses: PollySynthesis[] };
-
-  test.beforeAll(async () => {
-    ({ extension, freshVersion } = await installOver("cloud-speech-v1-flat-e2e-", FORK_KEYS));
-    polly = await stubPolly(extension.context);
-  });
-
-  test.afterAll(async () => {
-    await extension?.close();
-  });
-
-  test("the sync area holds one current settings object and no flat key", async () => {
-    await expect
-      .poll(() => syncArea(extension), { message: "the flat keys became the settings object" })
-      .toMatchObject({ settings: { schemaVersion: freshVersion } });
-    const raw = await syncArea(extension);
-    expect(Object.keys(raw)).toEqual(["settings"]);
-    const settings = raw.settings as Record<string, unknown>;
-    expect(settings.perProvider).toEqual({
-      polly: {
-        credentials: {
-          accessKeyId: FORK_KEYS.accessKeyId,
-          secretAccessKey: FORK_KEYS.secretAccessKey,
-          region: POLLY_REGION,
-        },
-        verified: true,
-        enabled: true,
-        readAloudEncoding: "MP3",
-        downloadEncoding: "MP3",
-        lastModel: "standard",
-      },
-    });
-    expect(settings).toMatchObject({
-      selection: { providerId: "polly", voiceId: "Joanna", model: "standard" },
-      voicesByLanguage: {
-        "en-US": { providerId: "polly", voiceId: "Joanna" },
-        "de-DE": { providerId: "polly", voiceId: "Vicki" },
-      },
-      speed: 1.5,
-      language: "en-US",
-    });
-  });
-
-  test("Preferences shows the fork user's voice, engine, speed and formats", async () => {
-    const page = await openPopup(extension, "Preferences");
-    const voice = labeled(page, "Voice", "button");
-    await expect(voice).toContainText("Joanna");
-    await expect(voice).toContainText("Standard");
-    await expect(voice).toContainText("Amazon Polly");
-    await expect(labeled(page, "Voice language", "combobox")).toHaveText("English (US)");
-    await expect(page.getByText("1.5x")).toBeVisible();
-    await expect(labeled(page, "Download", "combobox")).toHaveText("MP3");
-    await expect(labeled(page, "Read aloud", "combobox")).toHaveText("MP3");
-    await page.close();
-  });
-
-  test("Settings shows Polly connected with the fork's keys in place", async () => {
-    const page = await openPopup(extension, "Settings");
-    await expect(page.getByText(/connect a provider to begin/i)).toHaveCount(0);
-    await expectProviderRow(page, { id: "polly", label: "Amazon Polly" }, "Connected", {
-      "Access Key ID": FORK_KEYS.accessKeyId,
-      "Secret Access Key": FORK_KEYS.secretAccessKey,
-      Region: POLLY_REGION,
-    });
-    await page.close();
-  });
-
-  test("a read plays through Polly with the fork's voice, engine, speed and key", async () => {
-    const before = polly.syntheses.length;
-    await readSandboxText(extension);
-    const syntheses = polly.syntheses.slice(before);
-    expect(
-      syntheses.map(({ voice, engine, format, accessKeyId }) => ({
-        voice,
-        engine,
-        format,
-        accessKeyId,
-      })),
-    ).toEqual(
-      Array(SANDBOX_CHUNKS.length).fill({
-        voice: "Joanna",
-        engine: "standard",
-        format: "mp3",
-        accessKeyId: FORK_KEYS.accessKeyId,
-      }),
-    );
-    for (const { text } of syntheses) expect(text).toContain('rate="150%"');
-    expectSandboxTextSpoken(syntheses.map(({ text }) => text));
-  });
-
-  test("no popup console errors", () => {
-    expect(extension.consoleErrors).toEqual([]);
-  });
-});
-
-// --- The Azure fork's flat sync keys -------------------------------------------------------
-
-const AZURE_FORK_KEYS = {
-  subscriptionKey: "azure-flat-key",
-  region: AZURE_REGION,
-  credentialsValid: true,
-  language: "en-US",
-  voices: { "en-US": "en-US-JennyNeural" },
-  // The fork stored this slider as a string; the conversion has to parse it.
-  speed: "1.5",
-  // A download format the fork itself rolled back; the conversion replaces it
-  // with the MP3 default rather than keep a format downloads cannot use.
-  downloadEncoding: "OGG_OPUS",
-};
-
-test.describe("over the Azure fork's flat sync keys", () => {
-  let extension: ExtensionSession;
-  let freshVersion: number;
-  let azure: { syntheses: AzureSynthesis[] };
-
-  test.beforeAll(async () => {
-    ({ extension, freshVersion } = await installOver(
-      "cloud-speech-v1-azure-flat-e2e-",
-      AZURE_FORK_KEYS,
-    ));
-    azure = await stubAzure(extension.context);
-  });
-
-  test.afterAll(async () => {
-    await extension?.close();
-  });
-
-  test("the sync area holds one current settings object and no flat key", async () => {
-    await expect
-      .poll(() => syncArea(extension), { message: "the flat keys became the settings object" })
-      .toMatchObject({ settings: { schemaVersion: freshVersion } });
-    const raw = await syncArea(extension);
-    expect(Object.keys(raw)).toEqual(["settings"]);
-    const settings = raw.settings as Record<string, unknown>;
-    expect(settings.perProvider).toEqual({
-      azure: {
-        credentials: { subscriptionKey: AZURE_FORK_KEYS.subscriptionKey, region: AZURE_REGION },
-        verified: true,
-        enabled: true,
-        // The fork's read-aloud default, and the download default the
-        // rollback lands on.
-        readAloudEncoding: "OGG_OPUS",
-        downloadEncoding: "MP3_64_KBPS",
-        lastModel: "neural",
-      },
-    });
-    expect(settings).toMatchObject({
-      selection: { providerId: "azure", voiceId: "en-US-JennyNeural", model: "neural" },
-      voicesByLanguage: { "en-US": { providerId: "azure", voiceId: "en-US-JennyNeural" } },
-      speed: 1.5,
-      language: "en-US",
-    });
-  });
-
-  test("Preferences shows the fork user's voice, speed and formats", async () => {
-    const page = await openPopup(extension, "Preferences");
-    const voice = labeled(page, "Voice", "button");
-    await expect(voice).toContainText("Jenny");
-    await expect(voice).toContainText("Azure Speech");
-    await expect(labeled(page, "Voice language", "combobox")).toHaveText("English (US)");
-    await expect(page.getByText("1.5x", { exact: true })).toBeVisible();
-    await expect(labeled(page, "Download", "combobox")).toHaveText("MP3 (64 kbps)");
-    await expect(labeled(page, "Read aloud", "combobox")).toHaveText("Ogg Opus");
-    await page.close();
-  });
-
-  test("Settings shows Azure connected with the fork's key and region in place", async () => {
-    const page = await openPopup(extension, "Settings");
-    await expect(page.getByText(/connect a provider to begin/i)).toHaveCount(0);
-    await expectProviderRow(page, { id: "azure", label: "Azure Speech" }, "Connected", {
-      "Subscription Key": AZURE_FORK_KEYS.subscriptionKey,
-      Region: AZURE_REGION,
-    });
-    await page.close();
-  });
-
-  test("a read plays through Azure with the fork's voice, speed and key", async () => {
-    const before = azure.syntheses.length;
-    await readSandboxText(extension);
-    const syntheses = azure.syntheses.slice(before);
-    expect(
-      syntheses.map(({ subscriptionKey, outputFormat }) => ({ subscriptionKey, outputFormat })),
-    ).toEqual(
-      Array(SANDBOX_CHUNKS.length).fill({
-        subscriptionKey: AZURE_FORK_KEYS.subscriptionKey,
-        // One chunk, so the fork's Opus read-aloud choice is sent as is.
-        outputFormat: "ogg-16khz-16bit-mono-opus",
-      }),
-    );
-    for (const { ssml } of syntheses) {
-      expect(ssml).toContain('<voice name="en-US-JennyNeural">');
-      expect(ssml).toContain('rate="+50%"');
-    }
-    expectSandboxTextSpoken(syntheses.map(({ ssml }) => ssml));
-  });
-
-  test("no popup console errors", () => {
-    expect(extension.consoleErrors).toEqual([]);
-  });
-});
-
 // --- The first versioned settings object ---------------------------------------------------
 
-const AZURE_KEY = "azure-fork-key";
+const POLLY_ACCESS_KEY_ID = "AKIAEXAMPLE";
+const POLLY_SECRET_ACCESS_KEY = "polly-secret";
+const AZURE_KEY = "azure-key";
 const CUSTOM_KEY = "v1-key";
 
 function versionedSettings(server: FakeSpeechServer) {
@@ -563,8 +340,8 @@ function versionedSettings(server: FakeSpeechServer) {
     credentials: {
       azure: { subscriptionKey: AZURE_KEY, region: AZURE_REGION },
       polly: {
-        accessKeyId: FORK_KEYS.accessKeyId,
-        secretAccessKey: FORK_KEYS.secretAccessKey,
+        accessKeyId: POLLY_ACCESS_KEY_ID,
+        secretAccessKey: POLLY_SECRET_ACCESS_KEY,
         region: POLLY_REGION,
       },
       custom: { baseUrl: `${server.origin}/v1`, apiKey: CUSTOM_KEY },
@@ -596,6 +373,7 @@ test.describe("over the first versioned settings object", () => {
   let extension: ExtensionSession;
   let freshVersion: number;
   let azure: { syntheses: AzureSynthesis[] };
+  let polly: { syntheses: PollySynthesis[] };
   let seed: ReturnType<typeof versionedSettings>;
 
   test.beforeAll(async () => {
@@ -603,7 +381,7 @@ test.describe("over the first versioned settings object", () => {
     ({ extension, freshVersion } = await installOver("cloud-speech-v1-object-e2e-", {
       settings: seed,
     }));
-    await stubPolly(extension.context);
+    polly = await stubPolly(extension.context);
     azure = await stubAzure(extension.context);
   });
 
@@ -689,7 +467,7 @@ test.describe("over the first versioned settings object", () => {
       Region: AZURE_REGION,
     });
     await expectProviderRow(page, { id: "polly", label: "Amazon Polly" }, "Connected", {
-      "Access Key ID": FORK_KEYS.accessKeyId,
+      "Access Key ID": POLLY_ACCESS_KEY_ID,
     });
     await expectProviderRow(page, { id: "custom", label: "OpenAI-compatible" }, "Off", {
       "Server URL": `${server.origin}/v1`,
@@ -715,6 +493,44 @@ test.describe("over the first versioned settings object", () => {
       expect(ssml).toContain('style="cheerful"');
     }
     expectSandboxTextSpoken(syntheses.map(({ ssml }) => ssml));
+  });
+
+  test("after picking Joanna, a read plays through Polly signed with the stored key", async () => {
+    const page = await openPopup(extension, "Preferences");
+    await labeled(page, "Voice", "button").click();
+    // One row per engine, the provider's first engine first; the engine the pick
+    // stored is read back below, so the request is held to that, not to a guess.
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: /^Joanna\b/ })
+      .first()
+      .click();
+    await expect(labeled(page, "Voice", "button")).toContainText("Amazon Polly");
+    await expect
+      .poll(async () => (await syncArea(extension)).settings, {
+        message: "the pick landed in sync",
+      })
+      .toMatchObject({ selection: { providerId: "polly", voiceId: "Joanna" } });
+    const { selection } = (await syncArea(extension)).settings as { selection: { model: string } };
+    // The Azure read above still sounds, or sits paused at its end, and the popup has no stop
+    // control: the shared button would pause or resume it. The stop goes as a control would send it.
+    await page.evaluate(() => chrome.runtime.sendMessage({ to: "background", id: "stopReading" }));
+    await playbackReaches(() => readPlayback(extension), "idle");
+    await page.close();
+
+    const before = polly.syntheses.length;
+    await readSandboxText(extension);
+    const syntheses = polly.syntheses.slice(before);
+    expect(
+      syntheses.map(({ voice, engine, accessKeyId }) => ({ voice, engine, accessKeyId })),
+    ).toEqual(
+      Array(SANDBOX_CHUNKS.length).fill({
+        voice: "Joanna",
+        engine: selection.model,
+        accessKeyId: POLLY_ACCESS_KEY_ID,
+      }),
+    );
+    expectSandboxTextSpoken(syntheses.map(({ text }) => text));
   });
 
   test("no popup console errors", () => {

@@ -31,7 +31,7 @@ import {
   watchVoiceIssues,
   withVoiceIssue,
 } from "@/lib/settings/storage";
-import { SettingsNewerError } from "@/migrations";
+import { runStartupMigrations, SettingsNewerError } from "@/migrations";
 import { SETTINGS_VERSION } from "@/migrations/ladder";
 import { type HeldRead, holdNextSyncRead } from "../../helpers/held-read";
 import { seedSettings } from "../../helpers/seed-settings";
@@ -43,6 +43,24 @@ const NEWER_VERSION = SETTINGS_VERSION + 1;
 // directive would turn unused and fail `tsc`. Never called.
 // @ts-expect-error every writer takes the Claim first; there is no claim-free form
 void (() => updateSettingsWith(() => ({ speed: 3 })));
+
+describe("a fresh install", () => {
+  beforeEach(() => fakeBrowser.reset());
+
+  it("the startup steps and the first read write nothing: both areas stay empty and defaults are read", async () => {
+    // Defaults persisted here would later win a sync merge over a real device's settings.
+    const syncSet = vi.spyOn(fakeBrowser.storage.sync, "set");
+    const localSet = vi.spyOn(fakeBrowser.storage.local, "set");
+
+    await runStartupMigrations();
+    expect(await getSettings()).toEqual(DEFAULT_SETTINGS);
+
+    expect(syncSet).not.toHaveBeenCalled();
+    expect(localSet).not.toHaveBeenCalled();
+    expect(await fakeBrowser.storage.sync.get(null)).toEqual({});
+    expect(await fakeBrowser.storage.local.get(null)).toEqual({});
+  });
+});
 
 describe("salvageSettings", () => {
   it("keeps every valid field around corrupt and unknown ones, and its one warning names each", () => {
