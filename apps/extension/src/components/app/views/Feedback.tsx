@@ -35,7 +35,6 @@ async function firefoxInstallSource(): Promise<string> {
   return (await isFirefoxStoreInstall()) ? INSTALL_SOURCES.firefox : INSTALL_SOURCES.source;
 }
 
-/** The read's answer, or "Built from source" once INSTALL_SOURCE_READ_TIMEOUT_MS has passed without one. */
 function settledOrFallback(read: Promise<string>): Promise<string> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const fallback = new Promise<string>((resolve) => {

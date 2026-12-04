@@ -307,7 +307,6 @@ describe("Feedback issue links", () => {
 
         fireEvent.click(screen.getByText("feedback.report_bug"));
 
-        // No read to await on Chrome: the tab opens in the click.
         expect(create).toHaveBeenCalledTimes(1);
         const url = new URL(create.mock.calls[0]?.[0]?.url ?? "");
         expect(url.searchParams.get("listing")).toBe("Chrome Web Store");
