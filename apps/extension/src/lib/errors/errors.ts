@@ -61,7 +61,6 @@ interface Redaction {
   /** Over the detail, which travels to the bug report. */
   detail: (detail: string) => string;
 
-  /** Whether the fix link may stay. */
   linkStays: (url: string) => boolean;
 }
 
