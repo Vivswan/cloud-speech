@@ -53,14 +53,13 @@ const STOCK_MESSAGE: Record<FailureKind, MessageKey> = {
   unknown: "errors.unknown_message",
 };
 
-/** How one notice is made safe; the fix link is kept whole or dropped, since a blanked URL would lead nowhere. */
+/** How one notice is made safe. `blank` runs over the title, the message, and
+ *  the fix link's label. `detail` runs over the detail, which travels to the
+ *  bug report. The fix link is kept whole while `linkStays` says so and dropped
+ *  otherwise: a blanked URL would lead nowhere. */
 interface Redaction {
-  /** Over the title, the message, and the fix link's label. */
   blank: (text: string) => string;
-
-  /** Over the detail, which travels to the bug report. */
   detail: (detail: string) => string;
-
   linkStays: (url: string) => boolean;
 }
 
