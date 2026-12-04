@@ -145,6 +145,9 @@ interface DescribedFailure {
   /** Unredacted: the thrower's own statement for a failure the extension explains itself, the error's text otherwise. */
   detail: string;
 
+  /** What the request carried, blanked from the detail and the sentence; empty when nothing was sent. */
+  sentText: string;
+
   /** Absent for the failures the extension explains itself (no voice, no selection). */
   providerId?: ProviderId;
 }
@@ -158,22 +161,42 @@ function toDescribedFailure(error: unknown, context: FailureContext): DescribedF
     if (error.action) {
       words.action = { label: i18n.t(error.action.labelKey), url: error.action.url };
     }
-    return { words, detail: error.detail };
+    return { words, detail: error.detail, sentText: "" };
   }
 
   const { provider, description } = attribute(error, context);
   const words = notice(provider, description, context.operation ?? "read");
   const detail = errorText(error);
-  return provider ? { words, detail, providerId: provider.id } : { words, detail };
+  const sentText = error instanceof ProviderHttpError ? error.sentText : "";
+  return provider
+    ? { words, detail, sentText, providerId: provider.id }
+    : { words, detail, sentText };
+}
+
+/** A refusal often quotes the text it was sent: raw in a plain body, JSON-escaped inside a JSON one,
+ *  and as the redaction before this leaves it (a URL's query dropped). Each needle runs once, since
+ *  a second run would match inside the marker it inserted, and an empty one would match everywhere. */
+function omitSentText(text: string, sentText: string, redact: (text: string) => string): string {
+  if (!sentText) return text;
+  const spellings = [JSON.stringify(sentText).slice(1, -1), sentText];
+  let omitted = text;
+  for (const needle of new Set(spellings.flatMap((spelling) => [redact(spelling), spelling]))) {
+    omitted = omitted.replaceAll(needle, "[text omitted]");
+  }
+  return omitted;
 }
 
 /** A provider's words come from its body too (a feature name, a console link),
- *  so the redaction runs over every field, not the detail alone. */
-function payloadOf({ words, detail }: DescribedFailure, redaction: Redaction): ErrorPayload {
+ *  so the redaction runs over every field, not the detail alone. The sent text
+ *  goes last, after the key pass has run over the text as it came. */
+function payloadOf(
+  { words, detail, sentText }: DescribedFailure,
+  redaction: Redaction,
+): ErrorPayload {
   const safe: ErrorPayload = {
     title: redaction.blank(words.title),
-    message: redaction.blank(words.message),
-    detail: redaction.detail(detail),
+    message: omitSentText(redaction.blank(words.message), sentText, redaction.blank),
+    detail: omitSentText(redaction.detail(detail), sentText, redaction.detail),
   };
   if (words.action && redaction.linkStays(words.action.url)) {
     safe.action = { label: redaction.blank(words.action.label), url: words.action.url };

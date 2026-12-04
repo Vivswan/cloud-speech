@@ -179,7 +179,7 @@ export const google: TtsProvider = {
           audioConfig,
         }),
       });
-      if (!response.ok) throw await providerHttpError("google", "synthesis", response);
+      if (!response.ok) throw await providerHttpError("google", "synthesis", response, "", chunk);
       const parsed = SynthesizeResponseSchema.parse(await response.json());
       const bytes = base64ToUint8Array(parsed.audioContent ?? "");
       // Zero bytes would play as silence; name the empty answer instead.
