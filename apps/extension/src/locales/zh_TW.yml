@@ -14,6 +14,7 @@ common:
 
 context_menu:
   read_aloud: "朗讀"
+  read_aloud_1_25x: "以 1.25x 語速朗讀"
   read_aloud_1_5x: "以 1.5x 語速朗讀"
   read_aloud_2x: "以 2x 語速朗讀"
   download: "下載音訊"
