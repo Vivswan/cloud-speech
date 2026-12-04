@@ -5,7 +5,9 @@ import { isAbortError } from "./slot";
 export type ProviderOperation = "synthesis" | "voices" | "validation";
 
 /** Carries the status so the validation classifier and the retry policy never
- *  parse it out of text. A 2xx whose body is not audio counts too. */
+ *  parse it out of text. A 2xx whose body is not audio counts too. `sentText`
+ *  is what the request carried, so the notice can blank a body that echoes it
+ *  (lib/errors/errors.ts); the message is the summary and the detail alone. */
 export class ProviderHttpError extends Error {
   /** Set so String(error) and the console line name the class; classification goes by `instanceof`. */
   override readonly name = "ProviderHttpError";
@@ -18,6 +20,7 @@ export class ProviderHttpError extends Error {
     readonly operation: ProviderOperation,
     readonly status: number,
     readonly detail = "",
+    readonly sentText = "",
   ) {
     const summary = `${PROVIDER_NAMES[provider]} ${operation} failed: HTTP ${status}`;
     super(detail ? `${summary} (${detail})` : summary);
@@ -47,10 +50,11 @@ export async function audioBytes(
   provider: ProviderId,
   operation: ProviderOperation,
   response: Response,
+  sentText = "",
 ): Promise<Uint8Array> {
-  if (!response.ok) throw await providerHttpError(provider, operation, response);
+  if (!response.ok) throw await providerHttpError(provider, operation, response, "", sentText);
   if (isNonAudioResponse(response)) {
-    throw await providerHttpError(provider, operation, response, NO_AUDIO_DETAIL);
+    throw await providerHttpError(provider, operation, response, NO_AUDIO_DETAIL, sentText);
   }
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes.byteLength === 0) {
@@ -106,9 +110,10 @@ export async function providerHttpError(
   operation: ProviderOperation,
   response: Response,
   fallbackDetail = "",
+  sentText = "",
 ): Promise<ProviderHttpError> {
   const detail = (await errorDetail(response)) || fallbackDetail;
-  return new ProviderHttpError(provider, operation, response.status, detail);
+  return new ProviderHttpError(provider, operation, response.status, detail, sentText);
 }
 
 /** An OpenAI/Google style `{ error: { message } }` envelope is unwrapped;

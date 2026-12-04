@@ -147,7 +147,7 @@ async function speakSsml(
     body: ssml,
     signal,
   });
-  return audioBytes("azure", "synthesis", response);
+  return audioBytes("azure", "synthesis", response, ssml);
 }
 
 export const azure: TtsProvider = {

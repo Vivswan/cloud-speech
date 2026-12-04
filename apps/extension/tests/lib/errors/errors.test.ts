@@ -3,7 +3,7 @@ import { fakeBrowser } from "wxt/testing/fake-browser";
 import { NoVoiceSelectedError, ProviderDisabledError } from "@/lib/audio/synthesize";
 import { describeFailure, surfaceError } from "@/lib/errors/errors";
 import { UserFacingError } from "@/lib/errors/user-facing-error";
-import { ProviderHttpError } from "@/lib/messaging/provider-http";
+import { audioBytes, ProviderHttpError, providerHttpError } from "@/lib/messaging/provider-http";
 import { classifyValidationError } from "@/lib/messaging/provider-validation";
 import { withProviderPrefs } from "@/lib/settings/provider-state";
 import { DEFAULT_SETTINGS } from "@/lib/settings/storage";
@@ -14,6 +14,7 @@ import {
   GOOGLE_CONSOLE_URL,
   GOOGLE_DISABLED_DETAIL,
 } from "../../helpers/google-disabled";
+import { httpResponse } from "../../helpers/http-response";
 import { sdkError } from "../../helpers/sdk-error";
 import { seedSettings } from "../../helpers/seed-settings";
 
@@ -687,5 +688,81 @@ describe("surfaceError", () => {
       id: "backgroundError",
       payload: { ...shown, providerId: "google" },
     });
+  });
+});
+
+// A server that refuses a synthesis often quotes the text it was sent, and the detail travels to
+// the bug report, so what the user was reading must not travel with it. A plain body echoes it raw
+// and a JSON body JSON-escaped; a quote and a newline in the selection tell the two spellings apart.
+describe("the text sent for reading never travels in a provider error", () => {
+  const QUOTED = 'She said "no",\nthen left.';
+
+  it.each([
+    {
+      echo: "a JSON body quoting it escaped",
+      selection: QUOTED,
+      contentType: "application/json",
+      body: JSON.stringify({ detail: `Cannot synthesize: ${QUOTED}` }),
+      shown: '{"detail":"Cannot synthesize: [text omitted]"}',
+    },
+    {
+      echo: "a plain-text body quoting it raw",
+      selection: QUOTED,
+      contentType: "text/plain",
+      body: `Cannot synthesize: ${QUOTED}`,
+      shown: "Cannot synthesize: [text omitted]",
+    },
+    {
+      // The redaction drops a URL's query from the detail before the omission looks for the text.
+      echo: "a plain-text body quoting a URL whose query the redaction has already dropped",
+      selection: "Read https://example.com/private?mode=draft now",
+      contentType: "text/plain",
+      body: "Cannot synthesize: Read https://example.com/private?mode=draft now",
+      shown: "Cannot synthesize: [text omitted]",
+    },
+    {
+      // A plain word spells the same raw and escaped; a second run would match inside the marker.
+      echo: "a plain-text body quoting a word the marker itself contains",
+      selection: "text",
+      contentType: "text/plain",
+      body: "Cannot synthesize: text",
+      shown: "Cannot synthesize: [text omitted]",
+    },
+  ])(
+    "omits it from the detail of a 422 with $echo, with and without the settings at hand",
+    async ({ selection, contentType, body, shown }) => {
+      fakeBrowser.reset();
+      Object.assign(fakeBrowser.tabs, { query: vi.fn(async () => []) });
+      const toPopup = vi.spyOn(fakeBrowser.runtime, "sendMessage").mockResolvedValue(undefined);
+      const response = httpResponse({ status: 422, contentType, body });
+      const error = await audioBytes("custom", "synthesis", response, selection).catch(
+        (thrown: unknown) => thrown,
+      );
+      const detail = `ProviderHttpError: OpenAI-compatible synthesis failed: HTTP 422 (${shown})`;
+
+      expect(describeFailure(error).detail).toBe(detail);
+      await surfaceError(error);
+
+      expect(toPopup).toHaveBeenCalledExactlyOnceWith({
+        to: "popup",
+        id: "backgroundError",
+        payload: expect.objectContaining({ detail }),
+      });
+    },
+  );
+
+  // An empty needle would match between every character of the detail.
+  it("leaves a voices error, which sent no text, byte for byte as it was", async () => {
+    const response = httpResponse({
+      status: 500,
+      contentType: "text/plain",
+      body: "upstream timed out",
+    });
+
+    const error = await providerHttpError("custom", "voices", response);
+
+    expect(describeFailure(error).detail).toBe(
+      "ProviderHttpError: OpenAI-compatible voices failed: HTTP 500 (upstream timed out)",
+    );
   });
 });

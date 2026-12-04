@@ -96,7 +96,7 @@ export async function synthesizeOpenAiSpeech(
       }),
       signal: endpoint.signalFor?.(args.signal) ?? args.signal,
     });
-    return audioBytes(provider.id, "synthesis", response);
+    return audioBytes(provider.id, "synthesis", response, chunk);
   };
   const byteChunks = await mapWithConcurrency(
     chunks,
