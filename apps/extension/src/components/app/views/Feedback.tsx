@@ -1,11 +1,12 @@
 import { GITHUB_ISSUES_URL, GITHUB_NEW_ISSUE_URL, PROVIDER_NAMES } from "@cloud-speech/constants";
 import { Bug, Lightbulb, Star } from "lucide-react";
+import { useState } from "react";
 import { browser } from "#imports";
 import { Button } from "@/components/ui/button";
 import { Card, SectionTitle } from "@/components/ui/card";
 import { getLastReportedError } from "@/lib/errors/background-error";
 import { i18n } from "@/lib/text/i18n-runtime";
-import { isStoreInstall, reviewUrl } from "@/lib/text/listing";
+import { isFirefoxStoreInstall, isStoreInstall, reviewUrl } from "@/lib/text/listing";
 
 // Verbatim the dropdown options in .github/ISSUE_TEMPLATE/bug_report.yml: GitHub prefills only an exact match.
 export const INSTALL_SOURCES = {
@@ -13,6 +14,9 @@ export const INSTALL_SOURCES = {
   firefox: "Firefox Add-ons",
   source: "Built from source",
 } as const;
+
+// How long a click waits for Firefox's install-source read before the form opens anyway.
+export const INSTALL_SOURCE_READ_TIMEOUT_MS = 300;
 
 /** "Chrome 120.0.6099.109", or undefined when the user agent hides the version. */
 function browserEnvironment(): string | undefined {
@@ -23,9 +27,20 @@ function browserEnvironment(): string | undefined {
   return version ? `${ua.name} ${version}` : undefined;
 }
 
-function installSource(): string {
-  if (import.meta.env.FIREFOX) return INSTALL_SOURCES.firefox;
+function chromeInstallSource(): string {
   return isStoreInstall() ? INSTALL_SOURCES.chrome : INSTALL_SOURCES.source;
+}
+
+async function firefoxInstallSource(): Promise<string> {
+  return (await isFirefoxStoreInstall()) ? INSTALL_SOURCES.firefox : INSTALL_SOURCES.source;
+}
+
+function settledOrFallback(read: Promise<string>): Promise<string> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const fallback = new Promise<string>((resolve) => {
+    timer = setTimeout(() => resolve(INSTALL_SOURCES.source), INSTALL_SOURCE_READ_TIMEOUT_MS);
+  });
+  return Promise.race([read, fallback]).finally(() => clearTimeout(timer));
 }
 
 /** GitHub answers a request line above roughly 8 KB with 414; the other fields and the heading stay under 1 KB. */
@@ -56,10 +71,10 @@ function reportDetail(detail: string): string {
 
 /** Keyed by the bug report form's field ids (.github/ISSUE_TEMPLATE/bug_report.yml); GitHub drops
  *  keys that match no field. */
-function bugReportFields(): Record<string, string> {
+function bugReportFields(listing: string): Record<string, string> {
   const fields: Record<string, string> = {
     version: browser.runtime.getManifest().version,
-    listing: installSource(),
+    listing,
   };
   const environment = browserEnvironment();
   if (environment) fields.environment = environment;
@@ -80,8 +95,26 @@ function openIssue(template: string, fields: Record<string, string> = {}): void 
   void browser.tabs.create({ url: `${GITHUB_NEW_ISSUE_URL}?${query}` });
 }
 
+function openBugReport(source: string): void {
+  openIssue("bug_report.yml", bugReportFields(source));
+}
+
+/** Firefox waits for the read started at first render: it may still name an Add-ons install. */
+function useBugReport(): () => void {
+  const [firefoxSource] = useState(() => (import.meta.env.FIREFOX ? firefoxInstallSource() : null));
+
+  return () => {
+    if (firefoxSource === null) {
+      openBugReport(chromeInstallSource());
+      return;
+    }
+    void settledOrFallback(firefoxSource).then(openBugReport);
+  };
+}
+
 export function Feedback() {
   const storeReviewUrl = reviewUrl();
+  const reportBug = useBugReport();
 
   return (
     <div className="flex flex-col gap-5">
@@ -89,7 +122,7 @@ export function Feedback() {
         <SectionTitle>{i18n.t("feedback.title")}</SectionTitle>
         <Card className="flex flex-col gap-3">
           <p className="text-xs text-body">{i18n.t("feedback.description")}</p>
-          <Button className="w-full" onClick={() => openIssue("bug_report.yml", bugReportFields())}>
+          <Button className="w-full" onClick={reportBug}>
             <Bug size={14} />
             {i18n.t("feedback.report_bug")}
           </Button>

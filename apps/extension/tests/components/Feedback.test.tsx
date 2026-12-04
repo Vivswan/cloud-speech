@@ -8,7 +8,7 @@ import { parse } from "yaml";
 import { z } from "zod";
 import {
   Feedback,
-  INSTALL_SOURCES,
+  INSTALL_SOURCE_READ_TIMEOUT_MS,
   MAX_REPORT_DETAIL_URL_BYTES,
 } from "@/components/app/views/Feedback";
 import {
@@ -42,20 +42,26 @@ const manifest: ReturnType<typeof fakeBrowser.runtime.getManifest> = {
   name: "Cloud Speech",
   version: "2.3.4",
 };
+
 const target = import.meta.env.FIREFOX
   ? {
       userAgent:
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:128.0) Gecko/20100101 Firefox/128.0",
       environment: "Firefox 128.0",
-      listing: INSTALL_SOURCES.firefox,
+      listing: "Firefox Add-ons",
     }
   : {
       userAgent:
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36",
       environment: "Chrome 120.0.6099.109",
-      // No update_url in the manifest above: an unpacked build.
-      listing: INSTALL_SOURCES.source,
+      listing: "Built from source",
     };
+
+/** fakeBrowser's management.getSelf throws "not implemented" synchronously; this answers as Firefox
+ *  does, with the one field the listing reads. */
+function answerGetSelf(installType: string): void {
+  vi.spyOn(fakeBrowser.management, "getSelf").mockResolvedValue({ installType } as never);
+}
 
 async function openedIssueUrl(button: string): Promise<URL> {
   const create = vi.spyOn(fakeBrowser.tabs, "create").mockReturnValue(undefined);
@@ -70,7 +76,10 @@ describe("Feedback issue links", () => {
 
   beforeEach(async () => {
     fakeBrowser.reset();
+    // No update_url in the manifest, which Cloud Speech reads as an unpacked Chrome build.
     vi.spyOn(fakeBrowser.runtime, "getManifest").mockReturnValue(manifest);
+    // On Firefox, installType "normal": an ordinary package install, what "Firefox Add-ons" stands for.
+    answerGetSelf("normal");
     Object.defineProperty(navigator, "userAgent", { configurable: true, value: target.userAgent });
     await fakeBrowser.storage.sync.set({
       settings: {
@@ -89,6 +98,7 @@ describe("Feedback issue links", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.useRealTimers();
     Object.defineProperty(navigator, "userAgent", { configurable: true, value: originalUserAgent });
   });
 
@@ -213,6 +223,94 @@ describe("Feedback issue links", () => {
       listing: target.listing,
       environment: target.environment,
       logs: LOGS,
+    });
+  });
+
+  describe("the listing field says where this copy came from", () => {
+    describe.skipIf(!import.meta.env.FIREFOX)("Firefox asks management.getSelf", () => {
+      it.each([
+        // A temporary add-on: about:debugging or web-ext run.
+        { answer: 'installType "development"', installType: "development" },
+        // Installed by other software: no store the report can vouch for.
+        { answer: 'installType "sideload"', installType: "sideload" },
+      ])("$answer reports Built from source", async ({ installType }) => {
+        answerGetSelf(installType);
+
+        const url = await openedIssueUrl("feedback.report_bug");
+
+        expect(url.searchParams.get("listing")).toBe("Built from source");
+      });
+
+      it("a rejected read reports Built from source", async () => {
+        vi.spyOn(fakeBrowser.management, "getSelf").mockRejectedValue(new Error("unavailable"));
+
+        const url = await openedIssueUrl("feedback.report_bug");
+
+        expect(url.searchParams.get("listing")).toBe("Built from source");
+      });
+
+      it("no management namespace at all reports Built from source", async () => {
+        // The call throws before any promise exists.
+        vi.spyOn(fakeBrowser, "management", "get").mockReturnValue(undefined as never);
+
+        const url = await openedIssueUrl("feedback.report_bug");
+
+        expect(url.searchParams.get("listing")).toBe("Built from source");
+      });
+
+      it("a click before the read settles waits for it and sends Firefox Add-ons", async () => {
+        const read = Promise.withResolvers<{ installType: string }>();
+        const getSelf = vi
+          .spyOn(fakeBrowser.management, "getSelf")
+          .mockReturnValue(read.promise as never);
+        const create = vi.spyOn(fakeBrowser.tabs, "create").mockReturnValue(undefined);
+        render(<Feedback />);
+        expect(getSelf).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(screen.getByText("feedback.report_bug"));
+        expect(create).not.toHaveBeenCalled();
+        expect(getSelf).toHaveBeenCalledTimes(1);
+        read.resolve({ installType: "normal" });
+
+        await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+        const url = new URL(create.mock.calls[0]?.[0]?.url ?? "");
+        expect(url.searchParams.get("listing")).toBe("Firefox Add-ons");
+      });
+
+      it("a read that never settles still opens the form, with Built from source", async () => {
+        vi.useFakeTimers();
+        vi.spyOn(fakeBrowser.management, "getSelf").mockReturnValue(new Promise(() => {}) as never);
+        const create = vi.spyOn(fakeBrowser.tabs, "create").mockReturnValue(undefined);
+        render(<Feedback />);
+        // The wait is the click's, not the render's: a timer started at render would be up by now.
+        await vi.advanceTimersByTimeAsync(INSTALL_SOURCE_READ_TIMEOUT_MS);
+
+        fireEvent.click(screen.getByText("feedback.report_bug"));
+        await vi.advanceTimersByTimeAsync(INSTALL_SOURCE_READ_TIMEOUT_MS - 1);
+        expect(create).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
+
+        expect(create).toHaveBeenCalledTimes(1);
+        const url = new URL(create.mock.calls[0]?.[0]?.url ?? "");
+        expect(url.searchParams.get("listing")).toBe("Built from source");
+      });
+    });
+
+    describe.skipIf(import.meta.env.FIREFOX)("Chrome reads the manifest's update_url", () => {
+      it("a store install reports Chrome Web Store in the click itself", () => {
+        vi.spyOn(fakeBrowser.runtime, "getManifest").mockReturnValue({
+          ...manifest,
+          update_url: "https://clients2.google.com/service/update2/crx",
+        });
+        const create = vi.spyOn(fakeBrowser.tabs, "create").mockReturnValue(undefined);
+        render(<Feedback />);
+
+        fireEvent.click(screen.getByText("feedback.report_bug"));
+
+        expect(create).toHaveBeenCalledTimes(1);
+        const url = new URL(create.mock.calls[0]?.[0]?.url ?? "");
+        expect(url.searchParams.get("listing")).toBe("Chrome Web Store");
+      });
     });
   });
 });
