@@ -37,13 +37,12 @@ function urlSecretSpans(text: string): Span[] {
 // Forward matches with a bounded label prefix: a variable-length lookbehind or an unbounded prefix
 // rescans from every position, quadratic on a body padded with whitespace or hyphenated words.
 //   Bearer <value>               -> the value
-//   AKIA/ASIA + 16 chars         -> the whole key id
+//   AKIA/ASIA + 16, AIza + 35    -> the whole key; Google's 39 characters are one short of the opaque run
 //   <label>[:=] <value>          -> the value; a label is authorization, signature, or a word ending in token/key/secret
 //   40+ opaque chars, no label   -> the whole token
 // A quoted value admits no whitespace and none of its own opener, so an unclosed quote opens no value and the scan never rescans.
 //   "..." '...' <...>          -> quotes included; a backslash escapes the next character
-//   unquoted, then "x...       -> a quote directly followed by key material is part of the value
-//   unquoted, then ") or "<sp> -> the quote ends the run and stays in the text
+//   unquoted, then "x... or ") -> a quote followed by key material is part of the value; any other quote ends the run and stays
 
 /** The value after a label or `Bearer`, blanked whole. */
 const LABELLED_VALUE = [
@@ -57,6 +56,7 @@ const LABELLED_VALUE = [
 const SHAPED_SECRETS = [
   new RegExp(String.raw`\bBearer\s+(${LABELLED_VALUE})`, "gi"),
   /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/g,
+  /(?<![0-9A-Za-z_-])AIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])/g,
   new RegExp(
     String.raw`\b(?:authorization|signature|[A-Za-z0-9_-]{0,32}(?:token|key|secret))\s*[:=]\s*(${LABELLED_VALUE})`,
     "gi",
