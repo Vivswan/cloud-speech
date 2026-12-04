@@ -2,8 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { NoVoiceSelectedError, ProviderDisabledError } from "@/lib/audio/synthesize";
 import { describeFailure, surfaceError } from "@/lib/errors/errors";
+import { TEXT_OMITTED } from "@/lib/errors/redaction";
 import { UserFacingError } from "@/lib/errors/user-facing-error";
-import { ProviderHttpError } from "@/lib/messaging/provider-http";
+import type { ErrorPayload } from "@/lib/messaging/protocol";
+import { describeProviderFailure, ProviderHttpError } from "@/lib/messaging/provider-http";
 import { classifyValidationError } from "@/lib/messaging/provider-validation";
 import { withProviderPrefs } from "@/lib/settings/provider-state";
 import { DEFAULT_SETTINGS } from "@/lib/settings/storage";
@@ -687,5 +689,85 @@ describe("surfaceError", () => {
       id: "backgroundError",
       payload: { ...shown, providerId: "google" },
     });
+  });
+});
+
+/** Drift guarded: the text a user had read aloud reaching the popup's Details panel and the
+ *  bug-report URL through a provider's echo, and the pass that blanks it undoing the credential
+ *  redaction or the classification on the way. A FastAPI server answers a request Pydantic rejects
+ *  with a 422 that quotes the rejected value back; Kokoro-FastAPI's input length limit is one such
+ *  rejection, and the value is then the whole text. */
+describe("the render pass blanks the sent text with the credentials", () => {
+  const SENTENCE = 'Mira said "not today"\nand closed the book.';
+
+  /** The 422 body FastAPI builds from a Pydantic error, the rejected value quoted as JSON. */
+  function fastApi422(input: string): string {
+    const msg = "String should have at most 20 characters";
+    return JSON.stringify({
+      detail: [{ type: "string_too_long", loc: ["body", "input"], msg, input }],
+    });
+  }
+
+  /** The popup's copy of the notice, which the Details panel and the bug report read. */
+  async function surfacedToPopup(error: ProviderHttpError): Promise<ErrorPayload> {
+    Object.assign(fakeBrowser.tabs, { query: vi.fn(async () => []) });
+    const toPopup = vi.spyOn(fakeBrowser.runtime, "sendMessage").mockResolvedValue(undefined);
+    await surfaceError(error);
+    expect(toPopup).toHaveBeenCalledExactlyOnceWith({
+      to: "popup",
+      id: "backgroundError",
+      payload: expect.objectContaining({ providerId: error.provider }),
+    });
+    const message: unknown = toPopup.mock.calls[0]?.[0];
+    return (message as { payload: ErrorPayload }).payload;
+  }
+
+  // A sent-text pass before the credential pass leaves the key in fragments neither the configured
+  // value nor its shape matches; the merged pass keeps it whole. (The unit case with a partial
+  // overlap is the one that shows neither order works in general.)
+  it("keeps an echoed key whole under [redacted] when the sent text sits inside it", async () => {
+    fakeBrowser.reset();
+    const apiKey = "0123456789ABCDEFtimeGHIJ";
+    await seedSettings({
+      ...DEFAULT_SETTINGS,
+      ...withProviderPrefs(DEFAULT_SETTINGS, "openai", { credentials: { apiKey } }),
+    });
+    const body = `Incorrect API key provided: ${apiKey}. Rejected input: time`;
+    const error = new ProviderHttpError("openai", "synthesis", 401, body, "time");
+
+    const payload = await surfacedToPopup(error);
+
+    // The two markers spelled out: a credential and the sent text must read apart.
+    expect(payload.detail).toBe(
+      "ProviderHttpError: OpenAI synthesis failed: HTTP 401 (Incorrect API key provided: [redacted]. Rejected input: [text omitted])",
+    );
+  });
+
+  it("classifies on the body as served and blanks the sent text only in the shown detail", async () => {
+    fakeBrowser.reset();
+    const body = "API key not valid. Please pass a valid API key.";
+    const error = new ProviderHttpError("google", "synthesis", 400, body, "API");
+    expect(describeProviderFailure(error, getProvider("google")).kind).toBe("key_rejected");
+
+    const payload = await surfacedToPopup(error);
+
+    expect(payload.message).toBe(
+      "Your Google Cloud TTS key was rejected. Check it in Settings, or pick a voice from another provider.",
+    );
+    expect(payload.detail).toBe(
+      `ProviderHttpError: Google Cloud TTS synthesis failed: HTTP 400 (${TEXT_OMITTED} key not valid. Please pass a valid ${TEXT_OMITTED} key.)`,
+    );
+  });
+
+  it("blanks the whole text a FastAPI 422 quoted back", async () => {
+    fakeBrowser.reset();
+    const error = new ProviderHttpError("custom", "synthesis", 422, fastApi422(SENTENCE), SENTENCE);
+
+    const payload = await surfacedToPopup(error);
+
+    expect(payload.detail).toBe(
+      `ProviderHttpError: OpenAI-compatible synthesis failed: HTTP 422 (${fastApi422(TEXT_OMITTED)})`,
+    );
+    expect(payload.detail).not.toContain("Mira said");
   });
 });

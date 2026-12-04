@@ -1,8 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { redactValues } from "@/lib/errors/redaction";
+import { redactSecrets, redactValues, TEXT_OMITTED } from "@/lib/errors/redaction";
 
 /** Not the production marker, so a renderer that ignored the argument would fail here. */
 const MARKER = "<gone>";
+
+/** Drift guarded: the shape-only path, used when the settings cannot be read, must blank the sent
+ *  text in the same pass as the shaped secrets, or a selection inside an echoed token splits it. */
+describe("redactSecrets", () => {
+  it("blanks the sent text beside a shaped secret in one pass", () => {
+    const token = `${"a".repeat(20)}time${"b".repeat(20)}`;
+    const text = `Bearer ${token} rejected the input time`;
+    expect(redactSecrets(text, "time")).toBe(
+      `Bearer [redacted] rejected the input ${TEXT_OMITTED}`,
+    );
+  });
+});
 
 /** Drift guarded: values blanked under their caller's marker, found in the spellings a server body
  *  can carry (as served, JSON-escaped, `\uXXXX` for non-ASCII, as fetch's decoder read it) with
@@ -71,6 +83,13 @@ describe("redactValues", () => {
       "sent with edge spaces and echoed at the trimmed detail's edge",
       "Rejected: Quiet morning",
       [" Quiet morning "],
+      `Rejected: ${MARKER}`,
+    ],
+    // Both at once: the encoder replaced a lone surrogate and the trim took a trailing no-break space.
+    [
+      "both read by the decoder and trimmed",
+      "Rejected: \uFFFD Quiet morning",
+      ["\uD800 Quiet morning \u00A0"],
       `Rejected: ${MARKER}`,
     ],
   ])("blanks a value %s", (_, text, values, expected) => {

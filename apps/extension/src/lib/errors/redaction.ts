@@ -275,6 +275,9 @@ function configuredSpans(
 /** The marker a secret is blanked under. */
 const REDACTED = "[redacted]";
 
+/** The marker the text a synthesis sent is blanked under. */
+export const TEXT_OMITTED = "[text omitted]";
+
 /** Spans blanked under one marker. */
 interface Marks {
   spans: readonly Span[];
@@ -356,9 +359,13 @@ function redactSpans(
 }
 
 /** A diagnostic made safe by shape alone, for a detail whose configured
- *  credential values are not at hand. */
-export function redactSecrets(text: string): string {
-  return redactSpans(text, [{ spans: shapedSpans(text), marker: REDACTED }], urlSecretSpans(text));
+ *  credential values are not at hand; `sentText`, what a synthesis sent, goes
+ *  in the same pass under its own marker. */
+export function redactSecrets(text: string, sentText = ""): string {
+  const dropped = mergeSpans(urlSecretSpans(text));
+  const shaped = shapedSpans(text);
+  const omitted = groupSpans(text, [{ values: [sentText], marker: TEXT_OMITTED }], dropped, shaped);
+  return redactSpans(text, [{ spans: shaped, marker: REDACTED }, ...omitted], dropped);
 }
 
 type Configured = Iterable<readonly [TtsProvider, Record<string, string>]>;
@@ -380,14 +387,45 @@ export interface ValueGroup {
   marker: string;
 }
 
-/** The spellings a body can carry a value in beyond what configuredSpans decodes: as fetch's
- *  UTF-8 decoder would have read it (a byte-order mark that opens the body is dropped), trimmed
- *  (the detail is, so a value echoed at its edge lost its own edge spaces), and JSON-escaped as
- *  is (a plain-text backslash just before an escaped echo shifts the decoder's left-to-right
- *  reading). */
+/** The spellings a body can carry a value in beyond what configuredSpans decodes: after the UTF-8
+ *  round trip fetch put the body through (the encoder replaces a lone surrogate, the decoder drops
+ *  a byte-order mark that opens the body), trimmed (the detail is, so a value echoed at its edge
+ *  lost its own edge spaces), both at once, and JSON-escaped as is (a plain-text backslash just
+ *  before an escaped echo shifts the decoder's left-to-right reading). */
 function spellings(value: string): string[] {
   const asRead = uint8ArrayToString(stringToUint8Array(value));
-  return [...new Set([value, asRead, value.trim(), JSON.stringify(value).slice(1, -1)])];
+  const escaped = JSON.stringify(value).slice(1, -1);
+  return [...new Set([value, asRead, value.trim(), asRead.trim(), escaped])];
+}
+
+/** The spans of each group's values, every group's whole-token test seeing every group's long
+ *  spans and whatever `elsewhere` blanks, so a short credential followed by the sent text goes
+ *  with it. */
+function groupSpans(
+  text: string,
+  groups: readonly ValueGroup[],
+  dropped: ReadonlyArray<[number, number]> = [],
+  elsewhere: readonly Span[] = [],
+): Marks[] {
+  const spelled = groups
+    .map(({ values, marker }) => ({
+      values: values.flatMap(spellings).filter((value) => value.length > 0),
+      marker,
+    }))
+    // A group with nothing to find would still have the views decoded for it.
+    .filter(({ values }) => values.length > 0);
+  const long = spelled.flatMap(({ values }) =>
+    configuredSpans(
+      text,
+      values.filter((value) => value.length >= WHOLE_TOKEN_BELOW),
+      dropped,
+    ),
+  );
+  const going = [...elsewhere, ...long];
+  return spelled.map(({ values, marker }) => ({
+    spans: configuredSpans(text, values, dropped, going),
+    marker,
+  }));
 }
 
 /** `groups` blanked in one pass, each under its own marker, wherever the text echoes a value in
@@ -396,25 +434,7 @@ function spellings(value: string): string[] {
  *  are in priority order: a span merged across them takes the earliest group's marker, so a sent
  *  text inside an echoed credential leaves the credential marked whole. */
 export function redactValues(text: string, groups: readonly ValueGroup[]): string {
-  const spelled = groups.map(({ values, marker }) => ({
-    values: values.flatMap(spellings),
-    marker,
-  }));
-  // A short value's whole-token test must see every group's long spans, or a short credential
-  // followed by a sent text would stand while the text goes.
-  const long = spelled.flatMap(({ values }) =>
-    configuredSpans(
-      text,
-      values.filter((value) => value.length >= WHOLE_TOKEN_BELOW),
-    ),
-  );
-  return redactSpans(
-    text,
-    spelled.map(({ values, marker }) => ({
-      spans: configuredSpans(text, values, [], long),
-      marker,
-    })),
-  );
+  return redactSpans(text, groupSpans(text, groups));
 }
 
 function credentialValues(provider: TtsProvider, credentials: Record<string, string>): string[] {
@@ -427,10 +447,19 @@ function credentialValues(provider: TtsProvider, credentials: Record<string, str
 /** Safe to show in the popup or write to logs. Shaped secrets and URL parts
  *  are found on the intact text; configured values also on the text with
  *  those URL parts dropped, where a value the user info split (a proxy's base
- *  URL) is contiguous. */
-export function sanitizeDetail(text: string, credentials: Configured): string {
+ *  URL) is contiguous. `sentText`, what a synthesis sent, goes in the same
+ *  pass under its own marker: a selection inside an echoed key leaves the key
+ *  marked whole. */
+export function sanitizeDetail(text: string, credentials: Configured, sentText = ""): string {
   const dropped = mergeSpans(urlSecretSpans(text));
   const shaped = shapedSpans(text);
-  const configured = configuredSpans(text, configuredValues(credentials), dropped, shaped);
-  return redactSpans(text, [{ spans: [...shaped, ...configured], marker: REDACTED }], dropped);
+  const groups = [
+    { values: configuredValues(credentials), marker: REDACTED },
+    { values: [sentText], marker: TEXT_OMITTED },
+  ];
+  return redactSpans(
+    text,
+    [{ spans: shaped, marker: REDACTED }, ...groupSpans(text, groups, dropped, shaped)],
+    dropped,
+  );
 }

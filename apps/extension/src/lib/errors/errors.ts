@@ -145,6 +145,9 @@ interface DescribedFailure {
   /** Unredacted: the thrower's own statement for a failure the extension explains itself, the error's text otherwise. */
   detail: string;
 
+  /** What a synthesis sent, blanked out of the detail at render time with the credentials: a server can quote it back. */
+  sentText: string;
+
   /** Absent for the failures the extension explains itself (no voice, no selection). */
   providerId?: ProviderId;
 }
@@ -158,13 +161,16 @@ function toDescribedFailure(error: unknown, context: FailureContext): DescribedF
     if (error.action) {
       words.action = { label: i18n.t(error.action.labelKey), url: error.action.url };
     }
-    return { words, detail: error.detail };
+    return { words, detail: error.detail, sentText: "" };
   }
 
   const { provider, description } = attribute(error, context);
   const words = notice(provider, description, context.operation ?? "read");
   const detail = errorText(error);
-  return provider ? { words, detail, providerId: provider.id } : { words, detail };
+  const sentText = error instanceof ProviderHttpError ? error.sentText : "";
+  return provider
+    ? { words, detail, sentText, providerId: provider.id }
+    : { words, detail, sentText };
 }
 
 /** A provider's words come from its body too (a feature name, a console link),
@@ -192,7 +198,8 @@ export function describeFailure(error: unknown, context: FailureContext = {}): E
  *  the bug report, and a provider reading its own body can carry server text
  *  into the sentence and the fix link, so the configured values of every
  *  provider are blanked from every field (a value under four characters only
- *  as a whole token; see configuredSpans in lib/errors/redaction.ts).
+ *  as a whole token; see configuredSpans in lib/errors/redaction.ts). The text
+ *  a synthesis sent leaves the detail in the same pass, under its own mark.
  *
  *  fix link carrying a value  -> dropped; blanked, it would lead nowhere
  *  settings unreadable        -> SHAPE_ONLY_LINKS_SUSPECT
@@ -210,7 +217,7 @@ async function withoutCredentials(described: DescribedFailure): Promise<ErrorPay
   const blank = (text: string) => redactCredentials(text, configured);
   return payloadOf(described, {
     blank,
-    detail: (detail) => sanitizeDetail(detail, configured),
+    detail: (detail) => sanitizeDetail(detail, configured, described.sentText),
     linkStays: (url) => blank(url) === url,
   });
 }
