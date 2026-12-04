@@ -17,6 +17,8 @@ import {
   reportBackgroundError,
 } from "@/lib/errors/background-error";
 import { DEFAULT_SETTINGS } from "@/lib/settings/storage";
+import { i18n } from "@/lib/text/i18n-runtime";
+import { localeRuntime } from "../helpers/en-locale";
 
 // The templates live outside the TypeScript graph, so the test reads them from disk.
 const templatesDir = resolve(__dirname, "../../../../.github/ISSUE_TEMPLATE");
@@ -313,4 +315,31 @@ describe("Feedback issue links", () => {
       });
     });
   });
+});
+
+describe("Feedback description", () => {
+  // With no locale loaded the view echoes keys, so a line dropped from the view, or the two fields folded
+  // back into prose, would fail nothing else. Each locale's shipped strings are rendered in turn; a key
+  // missing from one file throws inside its render.
+  it.each(["en", "hi", "zh_CN", "zh_TW"])(
+    "renders the %s lines in order: four paragraphs, the two pre-filled fields as one list",
+    (locale) => {
+      const { t } = localeRuntime(locale).i18n;
+      vi.spyOn(i18n, "t").mockImplementation(t);
+
+      render(<Feedback />);
+
+      const block = screen.getByText(t("feedback.description_lead")).parentElement;
+      const lines = [...(block?.querySelectorAll("p, ul > li") ?? [])];
+      expect(lines.map((line) => [line.tagName, line.textContent])).toEqual([
+        ["P", t("feedback.description_lead")],
+        ["P", t("feedback.description_prefill")],
+        ["LI", t("feedback.description_field_build")],
+        ["LI", t("feedback.description_field_error")],
+        ["P", t("feedback.description_edit")],
+        ["P", t("feedback.description_keys")],
+      ]);
+      expect(block?.querySelectorAll("ul")).toHaveLength(1);
+    },
+  );
 });

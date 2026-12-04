@@ -121,7 +121,20 @@ export function Feedback() {
       <div>
         <SectionTitle>{i18n.t("feedback.title")}</SectionTitle>
         <Card className="flex flex-col gap-3">
-          <p className="text-xs text-body">{i18n.t("feedback.description")}</p>
+          <div className="flex flex-col gap-2 text-xs text-body">
+            <p>{i18n.t("feedback.description_lead")}</p>
+            <div className="flex flex-col gap-1">
+              <p>{i18n.t("feedback.description_prefill")}</p>
+              <ul className="list-disc pl-4">
+                <li>{i18n.t("feedback.description_field_build")}</li>
+                <li>{i18n.t("feedback.description_field_error")}</li>
+              </ul>
+            </div>
+            <div>
+              <p>{i18n.t("feedback.description_edit")}</p>
+              <p>{i18n.t("feedback.description_keys")}</p>
+            </div>
+          </div>
           <Button className="w-full" onClick={reportBug}>
             <Bug size={14} />
             {i18n.t("feedback.report_bug")}
