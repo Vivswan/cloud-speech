@@ -117,8 +117,9 @@ describe("redactValues", () => {
     );
   });
 
-  // Group order decides, not which match starts first: here the first group's match starts later,
-  // and a pass per group in either order would leave a fragment of the key.
+  // Group order decides, not which match starts first: here the first group's match starts later.
+  // A pass per group leaves a fragment either way: of the selection after a credential-first
+  // pass, of the credential after a selection-first one.
   it("lets the earlier group win a partial overlap its match starts later in", () => {
     const groups = [
       { values: ["CDEFgh"], marker: "[redacted]" },

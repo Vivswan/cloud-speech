@@ -13,7 +13,13 @@ import { describeProviderFailure, ProviderHttpError } from "../messaging/provide
 import { credentialsFor } from "../settings/provider-state";
 import { getSettings, type Settings } from "../settings/storage";
 import { errorText } from "./error-text";
-import { redactCredentials, redactSecrets, sanitizeDetail } from "./redaction";
+import {
+  redactCredentials,
+  redactSecrets,
+  redactValues,
+  sanitizeDetail,
+  TEXT_OMITTED,
+} from "./redaction";
 import { UserFacingError } from "./user-facing-error";
 
 // Failure classes are provider-neutral; a provider only recognizes its own
@@ -63,18 +69,22 @@ interface Redaction {
   linkStays: (url: string) => boolean;
 }
 
-/** Shape alone, the fix link as it came: an inline notice shows the console link with its project. */
-const SHAPE_ONLY: Redaction = {
-  blank: redactSecrets,
-  detail: redactSecrets,
-  linkStays: () => true,
-};
+/** Shape alone, and the text a synthesis sent with it; the fix link as it came
+ *  (an inline notice shows the console link with its project) unless it
+ *  carries that text. */
+function shapeOnly(sentText: string): Redaction {
+  const blank = (text: string) => redactSecrets(text, sentText);
+  const omitted = [{ values: [sentText], marker: TEXT_OMITTED }];
+  return { blank, detail: blank, linkStays: (url) => redactValues(url, omitted) === url };
+}
 
-/** Shape alone, and a fix link the shape rules would change dropped: with the settings unread, nothing tells a key in it from a project id. */
-const SHAPE_ONLY_LINKS_SUSPECT: Redaction = {
-  ...SHAPE_ONLY,
-  linkStays: (url) => redactSecrets(url) === url,
-};
+/** Shape alone, and a fix link the shape rules or the sent text would change
+ *  dropped: with the settings unread, nothing tells a key in it from a project
+ *  id. */
+function shapeOnlyLinksSuspect(sentText: string): Redaction {
+  const shape = shapeOnly(sentText);
+  return { ...shape, linkStays: (url) => shape.blank(url) === url };
+}
 
 interface Attribution {
   provider?: TtsProvider;
@@ -191,7 +201,8 @@ function payloadOf({ words, detail }: DescribedFailure, redaction: Redaction): E
  *  the bug report form, and the user's key must not travel with it.
  *  surfaceError also blanks the configured credential values themselves. */
 export function describeFailure(error: unknown, context: FailureContext = {}): ErrorPayload {
-  return payloadOf(toDescribedFailure(error, context), SHAPE_ONLY);
+  const described = toDescribedFailure(error, context);
+  return payloadOf(described, shapeOnly(described.sentText));
 }
 
 /** A server that quotes the key it rejected would put it in Details and in
@@ -199,25 +210,26 @@ export function describeFailure(error: unknown, context: FailureContext = {}): E
  *  into the sentence and the fix link, so the configured values of every
  *  provider are blanked from every field (a value under four characters only
  *  as a whole token; see configuredSpans in lib/errors/redaction.ts). The text
- *  a synthesis sent leaves the detail in the same pass, under its own mark.
+ *  a synthesis sent leaves every field in the same pass, under its own mark.
  *
  *  fix link carrying a value  -> dropped; blanked, it would lead nowhere
- *  settings unreadable        -> SHAPE_ONLY_LINKS_SUSPECT
+ *  settings unreadable        -> shapeOnlyLinksSuspect
  */
 async function withoutCredentials(described: DescribedFailure): Promise<ErrorPayload> {
   let settings: Settings;
   try {
     settings = await getSettings();
   } catch {
-    return payloadOf(described, SHAPE_ONLY_LINKS_SUSPECT);
+    return payloadOf(described, shapeOnlyLinksSuspect(described.sentText));
   }
   const configured = providerList.map(
     (provider) => [provider, credentialsFor(settings, provider.id)] as const,
   );
-  const blank = (text: string) => redactCredentials(text, configured);
+  const { sentText } = described;
+  const blank = (text: string) => redactCredentials(text, configured, sentText);
   return payloadOf(described, {
     blank,
-    detail: (detail) => sanitizeDetail(detail, configured, described.sentText),
+    detail: (detail) => sanitizeDetail(detail, configured, sentText),
     linkStays: (url) => blank(url) === url,
   });
 }

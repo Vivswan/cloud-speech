@@ -375,10 +375,15 @@ function configuredValues(credentials: Configured): string[] {
 }
 
 /** Only the configured values, nothing by shape: for a field that is not a
- *  diagnostic (a sentence, a link) and must keep its shape, query and all. */
-export function redactCredentials(text: string, credentials: Configured): string {
-  const spans = configuredSpans(text, configuredValues(credentials));
-  return redactSpans(text, [{ spans, marker: REDACTED }]);
+ *  diagnostic (a sentence, a link) and must keep its shape, query and all.
+ *  `sentText`, what a synthesis sent, goes in the same pass under its own
+ *  marker: a provider's reading can lift it from the body into the sentence. */
+export function redactCredentials(text: string, credentials: Configured, sentText = ""): string {
+  const groups = [
+    { values: configuredValues(credentials), marker: REDACTED },
+    { values: [sentText], marker: TEXT_OMITTED },
+  ];
+  return redactSpans(text, groupSpans(text, groups));
 }
 
 /** A group of values blanked under one marker. */

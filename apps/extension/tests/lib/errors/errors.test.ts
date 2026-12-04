@@ -770,4 +770,103 @@ describe("the render pass blanks the sent text with the credentials", () => {
     );
     expect(payload.detail).not.toContain("Mira said");
   });
+
+  // The fallback for an unreadable settings store renders by shape alone; the sent text must leave
+  // there too, or a selection reaches the toast, the popup, and the bug report whenever the store
+  // fails.
+  it("blanks the sent text when the settings cannot be read", async () => {
+    fakeBrowser.reset();
+    const read = vi
+      .spyOn(fakeBrowser.storage.local, "get")
+      .mockRejectedValue(new Error("Access to storage is not allowed from this context"));
+    try {
+      const error = new ProviderHttpError(
+        "custom",
+        "synthesis",
+        422,
+        fastApi422(SENTENCE),
+        SENTENCE,
+      );
+
+      const payload = await surfacedToPopup(error);
+
+      expect(payload.detail).toContain(TEXT_OMITTED);
+      expect(JSON.stringify(payload)).not.toContain("Mira said");
+    } finally {
+      read.mockRestore();
+    }
+  });
+
+  // describeFailure renders by shape alone and never reads the settings; the inline notices that
+  // call it directly must lose the sent text as well.
+  it("blanks the sent text on the direct shape-only renderer", () => {
+    const error = new ProviderHttpError("custom", "synthesis", 422, fastApi422(SENTENCE), SENTENCE);
+
+    const payload = describeFailure(error, { operation: "download" });
+
+    expect(payload.detail).toContain(TEXT_OMITTED);
+    expect(JSON.stringify(payload)).not.toContain("Mira said");
+  });
+
+  // Google's reading lifts the feature name out of the body into the sentence; a body that echoes
+  // the selection as the feature name would read it aloud in the notice.
+  const DISABLED_FEATURE_BODY =
+    `Private Memo has not been used in project ${FAKE_GOOGLE_PROJECT} before or it is disabled. ` +
+    `Enable it by visiting ${GOOGLE_CONSOLE_URL} then retry.`;
+  const DISABLED_FEATURE_SENTENCE = `This voice needs the ${TEXT_OMITTED} switched on in your Google Cloud TTS account. Turn it on, wait a minute, then try again.`;
+
+  it("blanks the sent text out of the notice's sentence", async () => {
+    fakeBrowser.reset();
+    const error = new ProviderHttpError(
+      "google",
+      "synthesis",
+      403,
+      DISABLED_FEATURE_BODY,
+      "Private Memo",
+    );
+
+    const payload = await surfacedToPopup(error);
+
+    expect(payload.message).toBe(DISABLED_FEATURE_SENTENCE);
+    expect(payload.action?.url).toBe(GOOGLE_CONSOLE_URL);
+    expect(payload.detail).not.toContain("Private Memo");
+  });
+
+  it("blanks the sent text out of the sentence on the shape-only path too", () => {
+    const error = new ProviderHttpError(
+      "google",
+      "synthesis",
+      403,
+      DISABLED_FEATURE_BODY,
+      "Private Memo",
+    );
+
+    const payload = describeFailure(error);
+
+    expect(payload.message).toBe(DISABLED_FEATURE_SENTENCE);
+    expect(payload.detail).not.toContain("Private Memo");
+  });
+
+  // A billing body quotes the console link; a user who selected that very link would get it back as
+  // the fix link, so the action goes, as it does for a link the credential redaction would change.
+  it("drops an action whose link carries the sent text", async () => {
+    fakeBrowser.reset();
+    const body =
+      `This API method requires billing to be enabled. Please enable billing on project ${FAKE_GOOGLE_PROJECT} ` +
+      `by visiting ${GOOGLE_CONSOLE_URL} then retry.`;
+    const error = new ProviderHttpError("google", "synthesis", 403, body, GOOGLE_CONSOLE_URL);
+
+    const payload = await surfacedToPopup(error);
+
+    expect(payload.message).toBe(
+      "Your Google Cloud TTS account needs billing switched on. Turn it on, wait a minute, then try again.",
+    );
+    expect(payload.action).toBeUndefined();
+    expect(payload.detail).not.toContain("console.developers.google.com");
+
+    // The inline renderer keeps a link the shape rules would change, but not one carrying the text.
+    expect(describeFailure(error).action).toBeUndefined();
+    const otherSelection = new ProviderHttpError("google", "synthesis", 403, body, "Private Memo");
+    expect(describeFailure(otherSelection).action?.url).toBe(GOOGLE_CONSOLE_URL);
+  });
 });
