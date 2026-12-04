@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.0.2](https://github.com/Vivswan/cloud-speech/compare/v2.0.1...v2.0.2) (2026-12-04)
+
+
+### Features
+
+* **feedback:** break the Feedback description into short lines ([#447](https://github.com/Vivswan/cloud-speech/issues/447)) ([8ea8e1a](https://github.com/Vivswan/cloud-speech/commit/8ea8e1a2b0bc41966a52cb62c8a01179ff1ccd3f))
+* **menu:** add a 1.25x read-aloud preset ([#440](https://github.com/Vivswan/cloud-speech/issues/440)) ([a3fbde6](https://github.com/Vivswan/cloud-speech/commit/a3fbde6fda1c4095591ca9cd023850b90a2f3c0b))
+
+
+### Bug Fixes
+
+* **errors:** omit the read-aloud text from a provider error ([#451](https://github.com/Vivswan/cloud-speech/issues/451)) ([65fefdb](https://github.com/Vivswan/cloud-speech/commit/65fefdbf86f60487d05d621ad4c25542bcb6600e))
+* **errors:** shape-redact the message and fix link too when settings cannot be read ([#448](https://github.com/Vivswan/cloud-speech/issues/448)) ([04a5cba](https://github.com/Vivswan/cloud-speech/commit/04a5cbaeb1458d1c3621615cf99ccef9e5b8317b))
+* **feedback:** report a from-source Firefox build as built from source ([#445](https://github.com/Vivswan/cloud-speech/issues/445)) ([9b2f572](https://github.com/Vivswan/cloud-speech/commit/9b2f5727bbd50d2098852afe839d8bb14a00e404))
+
 ## [2.0.1](https://github.com/Vivswan/cloud-speech/compare/v2.0.0...v2.0.1) (2026-12-03)
 
 
