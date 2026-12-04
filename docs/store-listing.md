@@ -81,7 +81,7 @@ Shortcuts: Ctrl+Shift+S to read, Ctrl+Shift+E to download. On Mac, use Command i
 - Find, filter, preview, and star voices in one picker
 - Mini-player: pause, skip back or ahead 15 seconds, change speed while it plays
 - Download any selection as an MP3: right-click > Cloud Speech > Download audio
-- Speed presets (1.5x, 2x), pitch, volume, and speaking style, where the voice supports them
+- Speed presets (1.25x, 1.5x, 2x), pitch, volume, and speaking style, where the voice supports them
 - Read long passages
 - A Sandbox to try any text
 - Settings export and import as JSON
@@ -217,7 +217,7 @@ What each store crop shows, and how the script stages it:
 
 1. **`01-context-menu`**
 
-   **Store crop:** the highlighted paragraph with the context menu under its last line: `Read aloud`, `Read aloud at 1.5x`, `Read aloud at 2x`, `Download audio`, `Stop reading`. The composition adds the article's title and lede.
+   **Store crop:** the highlighted paragraph with the context menu under its first line: `Read aloud`, `Read aloud at 1.25x`, `Read aloud at 1.5x`, `Read aloud at 2x`, `Download audio`, `Stop reading`. The composition adds the article's title and lede.
 
    **Staging:** headless Chromium cannot show a native context menu, so this scene is a drawn stand-in: an article page with a highlighted paragraph and a text-selection menu whose Cloud Speech submenu is open. The item titles come from the built locale file, and the icon from the build.
 
@@ -308,7 +308,7 @@ Amazon Polly, Azure Speech, Google Cloud Text-to-Speech, OpenAI और किस
 - एक ही चयनकर्ता में आवाज़ें खोजें, फ़िल्टर करें, सुनकर देखें और स्टार करें
 - मिनी-प्लेयर: रोकें, 15 सेकंड पीछे या आगे जाएँ, चलते-चलते गति बदलें
 - किसी भी चयन को MP3 के रूप में डाउनलोड करें: राइट-क्लिक > Cloud Speech > "ऑडियो डाउनलोड करें"
-- गति प्रीसेट (1.5x, 2x), पिच, वॉल्यूम और बोलने की शैली, जहाँ आवाज़ इनका समर्थन करे
+- गति प्रीसेट (1.25x, 1.5x, 2x), पिच, वॉल्यूम और बोलने की शैली, जहाँ आवाज़ इनका समर्थन करे
 - लंबे अंश पढ़वाएँ
 - किसी भी टेक्स्ट को आज़माने के लिए एक सैंडबॉक्स
 - सेटिंग्स का JSON के रूप में निर्यात और आयात
@@ -368,7 +368,7 @@ Cloud Speech 会用你选择的云端语音朗读选中的文字。
 - 在一个选择器中查找, 筛选, 试听和收藏语音
 - 迷你播放器: 暂停, 快进或后退 15 秒, 播放时调节语速
 - 将任意选中内容下载为 MP3: 右键 > Cloud Speech > "下载音频"
-- 语速预设 (1.5x, 2x), 音高, 音量和说话风格, 所选语音支持时可用
+- 语速预设 (1.25x, 1.5x, 2x), 音高, 音量和说话风格, 所选语音支持时可用
 - 朗读长篇内容
 - 一个沙盒, 可试读任意文字
 - 设置可导出和导入为 JSON
@@ -428,7 +428,7 @@ Cloud Speech 會用你選擇的雲端語音朗讀選取的文字。
 - 在一個選擇器中尋找, 篩選, 試聽和收藏語音
 - 迷你播放器: 暫停, 快轉或倒轉 15 秒, 播放時調整語速
 - 將任意選取內容下載為 MP3: 右鍵 > Cloud Speech > "下載音訊"
-- 語速預設 (1.5x, 2x), 音高, 音量和說話風格, 所選語音支援時可用
+- 語速預設 (1.25x, 1.5x, 2x), 音高, 音量和說話風格, 所選語音支援時可用
 - 也能朗讀長篇內容
 - 一個沙盒, 可試讀任意文字
 - 設定可匯出和匯入為 JSON
@@ -480,7 +480,7 @@ Cloud Speech has one purpose: turn text the user highlights on a web page (or ty
 `contextMenus`:
 
 ```text
-Adds the right-click items "Read aloud", "Read aloud at 1.5x", "Read aloud at 2x", and "Download audio" on selected text, and "Stop reading" on every context. They are the main way to start reading the highlighted text; the menu titles follow the extension's display language.
+Adds the right-click items "Read aloud", "Read aloud at 1.25x", "Read aloud at 1.5x", "Read aloud at 2x", and "Download audio" on selected text, and "Stop reading" on every context. They are the main way to start reading the highlighted text; the menu titles follow the extension's display language.
 ```
 
 `downloads`:
