@@ -12,25 +12,21 @@ import { browser } from "#imports";
 
 /** Only store installs carry an update_url; a review link for an unpacked
  *  dev build would 404. */
-function isStoreInstall(): boolean {
+export function isStoreInstall(): boolean {
   return Boolean(browser.runtime.getManifest().update_url);
 }
 
-/** Whether THIS copy may name its store as origin. An AMO build carries no
- *  update_url, so Firefox is asked through management.getSelf (no permission
- *  needed): a temporary add-on from about:debugging or web-ext answers
- *  installType "development", an installed one "normal". Any other answer, a
- *  rejected read included, is false: never the store when it cannot tell. */
-export async function installedFromStore(): Promise<boolean> {
-  if (import.meta.env.FIREFOX) {
-    try {
-      const self = await browser.management.getSelf();
-      return self.installType === "normal";
-    } catch {
-      return false;
-    }
+/** management.getSelf needs no permission. Firefox answers installType
+ *  "development" for a temporary add-on (about:debugging, web-ext) and "normal"
+ *  for an ordinary package install. Anything else, a rejected read included, is
+ *  false: never the store when it cannot tell. */
+export async function isFirefoxStoreInstall(): Promise<boolean> {
+  try {
+    const self = await browser.management.getSelf();
+    return self.installType === "normal";
+  } catch {
+    return false;
   }
-  return isStoreInstall();
 }
 
 /** Where an update of THIS copy lives. An unpacked build has no listing of its

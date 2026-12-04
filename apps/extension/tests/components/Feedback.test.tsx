@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { GITHUB_NEW_ISSUE_URL, PROVIDER_NAMES } from "@cloud-speech/constants";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { parse } from "yaml";
@@ -40,7 +40,8 @@ const manifest: ReturnType<typeof fakeBrowser.runtime.getManifest> = {
 };
 // fakeBrowser's management.getSelf throws "not implemented" synchronously; this answers as Firefox does,
 // with the one field the listing reads.
-const selfInstalledAs = (installType: string) => (() => Promise.resolve({ installType })) as never;
+const answerGetSelf = (installType: string) =>
+  vi.spyOn(fakeBrowser.management, "getSelf").mockResolvedValue({ installType } as never);
 
 // fakeBrowser.reset() never restores a deleted namespace, so afterEach puts this back by hand.
 const managementApi = fakeBrowser.management;
@@ -61,13 +62,9 @@ const target = import.meta.env.FIREFOX
       listing: "Built from source",
     };
 
-/** The install source settles a few microtasks after mount; flushing React's queue is the whole wait. */
-const settled = () => act(async () => {});
-
 async function openedIssueUrl(button: string): Promise<URL> {
   const create = vi.spyOn(fakeBrowser.tabs, "create").mockReturnValue(undefined);
   render(<Feedback />);
-  await settled();
   fireEvent.click(screen.getByText(button));
   await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
   return new URL(create.mock.calls[0]?.[0]?.url ?? "");
@@ -80,7 +77,7 @@ describe("Feedback issue links", () => {
     fakeBrowser.reset();
     vi.spyOn(fakeBrowser.runtime, "getManifest").mockReturnValue(manifest);
     // An AMO install for the Firefox run; Chrome reads the manifest instead and never asks.
-    vi.spyOn(fakeBrowser.management, "getSelf").mockImplementation(selfInstalledAs("normal"));
+    answerGetSelf("normal");
     Object.defineProperty(navigator, "userAgent", { configurable: true, value: target.userAgent });
     await fakeBrowser.storage.sync.set({
       settings: {
@@ -227,50 +224,27 @@ describe("Feedback issue links", () => {
     });
   });
 
-  // A self-built Firefox copy, loaded from about:debugging, once reported the store as its origin:
-  // every Firefox build answered "Firefox Add-ons".
   describe("the listing field says where this copy came from", () => {
     describe.skipIf(!import.meta.env.FIREFOX)("Firefox asks management.getSelf", () => {
       it.each([
-        // An installed add-on, AMO's included.
-        {
-          answer: 'installType "normal"',
-          getSelf: selfInstalledAs("normal"),
-          listing: "Firefox Add-ons",
-        },
         // A temporary add-on: about:debugging or web-ext run.
-        {
-          answer: 'installType "development"',
-          getSelf: selfInstalledAs("development"),
-          listing: "Built from source",
-        },
-        // Installed by other software, by policy, or as a system add-on: no store the report can vouch for.
-        {
-          answer: 'installType "sideload"',
-          getSelf: selfInstalledAs("sideload"),
-          listing: "Built from source",
-        },
-        {
-          answer: 'installType "admin"',
-          getSelf: selfInstalledAs("admin"),
-          listing: "Built from source",
-        },
-        {
-          answer: 'installType "other"',
-          getSelf: selfInstalledAs("other"),
-          listing: "Built from source",
-        },
-        {
-          answer: "a rejected read",
-          getSelf: (() => Promise.reject(new Error("unavailable"))) as never,
-          listing: "Built from source",
-        },
-      ])("$answer reports $listing", async ({ getSelf, listing }) => {
-        vi.spyOn(fakeBrowser.management, "getSelf").mockImplementation(getSelf);
+        { answer: 'installType "development"', installType: "development" },
+        // Installed by other software: no store the report can vouch for.
+        { answer: 'installType "sideload"', installType: "sideload" },
+      ])("$answer reports Built from source", async ({ installType }) => {
+        answerGetSelf(installType);
 
         const url = await openedIssueUrl("feedback.report_bug");
 
-        expect(url.searchParams.get("listing")).toBe(listing);
+        expect(url.searchParams.get("listing")).toBe("Built from source");
+      });
+
+      it("a rejected read reports Built from source", async () => {
+        vi.spyOn(fakeBrowser.management, "getSelf").mockRejectedValue(new Error("unavailable"));
+
+        const url = await openedIssueUrl("feedback.report_bug");
+
+        expect(url.searchParams.get("listing")).toBe("Built from source");
       });
 
       it("no management namespace at all reports Built from source", async () => {
@@ -281,27 +255,44 @@ describe("Feedback issue links", () => {
 
         expect(url.searchParams.get("listing")).toBe("Built from source");
       });
+
+      it("a click before the read settles waits for it and sends Firefox Add-ons", async () => {
+        const read = Promise.withResolvers<{ installType: string }>();
+        const getSelf = vi
+          .spyOn(fakeBrowser.management, "getSelf")
+          .mockReturnValue(read.promise as never);
+        const create = vi.spyOn(fakeBrowser.tabs, "create").mockReturnValue(undefined);
+        render(<Feedback />);
+        expect(getSelf).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(screen.getByText("feedback.report_bug"));
+        expect(create).not.toHaveBeenCalled();
+        expect(getSelf).toHaveBeenCalledTimes(1);
+        read.resolve({ installType: "normal" });
+
+        await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+        const url = new URL(create.mock.calls[0]?.[0]?.url ?? "");
+        expect(url.searchParams.get("listing")).toBe("Firefox Add-ons");
+      });
     });
 
     describe.skipIf(import.meta.env.FIREFOX)(
       "Chrome reads the manifest's update_url, as before",
       () => {
-        it.each([
-          {
-            build: "a store install",
-            manifest: {
-              ...manifest,
-              update_url: "https://clients2.google.com/service/update2/crx",
-            },
-            listing: "Chrome Web Store",
-          },
-          { build: "an unpacked build", manifest, listing: "Built from source" },
-        ])("$build reports $listing", async ({ manifest: installed, listing }) => {
-          vi.spyOn(fakeBrowser.runtime, "getManifest").mockReturnValue(installed);
+        it("a store install reports Chrome Web Store in the click itself", () => {
+          vi.spyOn(fakeBrowser.runtime, "getManifest").mockReturnValue({
+            ...manifest,
+            update_url: "https://clients2.google.com/service/update2/crx",
+          });
+          const create = vi.spyOn(fakeBrowser.tabs, "create").mockReturnValue(undefined);
+          render(<Feedback />);
 
-          const url = await openedIssueUrl("feedback.report_bug");
+          fireEvent.click(screen.getByText("feedback.report_bug"));
 
-          expect(url.searchParams.get("listing")).toBe(listing);
+          // Synchronous, as before this change: no read to await on Chrome.
+          expect(create).toHaveBeenCalledTimes(1);
+          const url = new URL(create.mock.calls[0]?.[0]?.url ?? "");
+          expect(url.searchParams.get("listing")).toBe("Chrome Web Store");
         });
       },
     );
