@@ -83,20 +83,21 @@ export async function synthesizeOpenAiSpeech(
   const format = effectiveFormat(provider.audioFormats, args.encoding, chunks.length);
 
   const synthesizeChunk = async (chunk: string): Promise<Uint8Array> => {
+    // No SSML path in this API; strip markup or it gets spoken aloud.
+    const input = isSSML(chunk) ? stripSsmlTags(chunk) : chunk;
     const response = await fetch(`${endpoint.base}/audio/speech`, {
       method: "POST",
       headers: endpoint.headers,
       body: JSON.stringify({
         model: args.model,
         voice: args.voiceId,
-        // No SSML path in this API; strip markup or it gets spoken aloud.
-        input: isSSML(chunk) ? stripSsmlTags(chunk) : chunk,
+        input,
         response_format: toOpenAiResponseFormat(format.id),
         speed: args.speed,
       }),
       signal: endpoint.signalFor?.(args.signal) ?? args.signal,
     });
-    return audioBytes(provider.id, "synthesis", response);
+    return audioBytes(provider.id, { operation: "synthesis", text: input }, response);
   };
   const byteChunks = await mapWithConcurrency(
     chunks,

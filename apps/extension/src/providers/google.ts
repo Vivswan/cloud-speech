@@ -162,6 +162,10 @@ export const google: TtsProvider = {
       : { languageCode, name: args.voiceId };
 
     const synthesizeChunk = async (chunk: string): Promise<Uint8Array> => {
+      const ssml = isSSML(chunk);
+      const asSsml = ssml && !NO_SSML_VOICE.test(args.voiceId) && !gemini;
+      // SSML reaching a plain-text-only voice must be stripped, or the markup gets spoken aloud.
+      const text = ssml && !asSsml ? stripSsmlTags(chunk) : chunk;
       const response = await fetch(`${API_BASE}/text:synthesize`, {
         method: "POST",
         headers: {
@@ -169,17 +173,11 @@ export const google: TtsProvider = {
           "X-Goog-Api-Key": args.credentials.apiKey ?? "",
         },
         signal: args.signal,
-        body: JSON.stringify({
-          input:
-            isSSML(chunk) && !NO_SSML_VOICE.test(args.voiceId) && !gemini
-              ? { ssml: chunk }
-              : // SSML reaching a plain-text-only voice must be stripped, or the markup gets spoken aloud.
-                { text: isSSML(chunk) ? stripSsmlTags(chunk) : chunk },
-          voice,
-          audioConfig,
-        }),
+        body: JSON.stringify({ input: asSsml ? { ssml: text } : { text }, voice, audioConfig }),
       });
-      if (!response.ok) throw await providerHttpError("google", "synthesis", response);
+      if (!response.ok) {
+        throw await providerHttpError("google", { operation: "synthesis", text }, response);
+      }
       const parsed = SynthesizeResponseSchema.parse(await response.json());
       const bytes = base64ToUint8Array(parsed.audioContent ?? "");
       // Zero bytes would play as silence; name the empty answer instead.

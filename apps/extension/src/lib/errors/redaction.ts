@@ -270,7 +270,7 @@ function configuredSpans(
   return [...long, ...short];
 }
 
-/** A span to replace: marked "[redacted]" (a secret) or dropped without a trace (a URL's query). */
+/** A span to replace: marked with the caller's marker (a secret, a sent text) or dropped without a trace (a URL's query). */
 interface Replacement {
   start: number;
   end: number;
@@ -311,6 +311,7 @@ function redactSpans(
   text: string,
   blanked: readonly Span[],
   dropped: readonly Span[] = [],
+  marker = "[redacted]",
 ): string {
   const drops = mergeSpans(dropped);
   const marks = outsideDrops(mergeSpans(blanked), drops);
@@ -330,7 +331,7 @@ function redactSpans(
   let redacted = "";
   let cursor = 0;
   for (const { start, end, marked } of merged) {
-    redacted += text.slice(cursor, start) + (marked ? "[redacted]" : "");
+    redacted += text.slice(cursor, start) + (marked ? marker : "");
     cursor = end;
   }
   return redacted + text.slice(cursor);
@@ -352,6 +353,14 @@ function configuredValues(credentials: Configured): string[] {
  *  diagnostic (a sentence, a link) and must keep its shape, query and all. */
 export function redactCredentials(text: string, credentials: Configured): string {
   return redactSpans(text, configuredSpans(text, configuredValues(credentials)));
+}
+
+/** `values` blanked under the caller's `marker` wherever the text echoes them, in every spelling
+ *  configuredSpans reads (as served, JSON-escaped, percent-encoded, stacked); a value under
+ *  WHOLE_TOKEN_BELOW characters only as a whole token. For a value that is not a credential: the
+ *  text a synthesis sent, which a server's error body can quote back. */
+export function redactValues(text: string, values: readonly string[], marker: string): string {
+  return redactSpans(text, configuredSpans(text, values), [], marker);
 }
 
 function credentialValues(provider: TtsProvider, credentials: Record<string, string>): string[] {
