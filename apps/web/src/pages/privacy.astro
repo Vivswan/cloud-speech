@@ -5,7 +5,7 @@ import Base from "../layouts/Base.astro";
 
 <Base
   title={"Privacy policy \u00b7 Cloud Speech"}
-  description="Privacy policy for Cloud Speech: your credentials stay in your browser, selected text goes only to the provider you choose, no analytics or tracking."
+  description="Privacy policy for Cloud Speech: your credentials stay in your browser, selected text goes only to the provider of the current voice, no analytics or tracking."
   active="privacy"
 >
   <main class="mx-auto max-w-3xl px-6 py-12">
@@ -20,8 +20,9 @@ import Base from "../layouts/Base.astro";
       </p>
       <p class="mt-3 leading-relaxed text-body">
         The short version: the extension has no servers, no analytics, and no tracking. Your text
-        goes only to the speech provider you choose (a cloud service, or the OpenAI-compatible
-        server you configure: your own or a hosted one), using your own credentials.
+        goes only to the provider of the current voice (a cloud service, or the OpenAI-compatible
+        server you configure: your own or a hosted one), using your own credentials. The
+        replacement rule under Selected text says when that voice can change.
       </p>
     </header>
 
@@ -58,13 +59,16 @@ import Base from "../layouts/Base.astro";
         other third party, other than your browser's own settings sync, described next.
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        By default, settings use your browser's sync storage (Chrome Sync or Firefox Sync). When
-        browser sync is on, they follow you across devices signed into the same browser profile.
-        Google encrypts synced extension data in transit and at rest.
+        The extension's <strong>sync toggle</strong>, on by default, chooses between the browser's
+        extension sync area and local storage. Whether that area reaches your other devices signed
+        into the same browser account is your browser's own sync setting. Chrome needs browser sync
+        on, Firefox desktop needs Add-ons
+        sync on, and Firefox for Android never syncs it. Google encrypts synced extension data in
+        transit and at rest.
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        The extension has a <strong>sync toggle</strong>: turn it off in Settings to keep
-        credentials in local storage on the current device only.
+        Turn the toggle off in Settings to keep credentials in local storage on the current device
+        only.
       </p>
 
       <h3 class="mt-5 font-semibold">User preferences</h3>
@@ -81,11 +85,9 @@ import Base from "../layouts/Base.astro";
         Azure Speech, Google Cloud TTS, OpenAI, or the OpenAI-compatible server you configured.
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        When the chosen voice becomes unavailable, the extension picks a replacement voice from
-        your enabled providers, possibly a different provider's. That happens when its provider is
-        turned off, or a voice refresh no longer lists it. Reads then go to that voice's provider
-        until you change the voice or it becomes unavailable in turn. With no usable voice left,
-        nothing is sent.
+        When the extension cannot find your chosen voice in its lists, it may switch to another
+        enabled provider's voice. Text then goes to that provider until you change the voice, or
+        the same happens to that voice.
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         The four hosted providers are reached over HTTPS at their own endpoints. An
@@ -175,7 +177,7 @@ import Base from "../layouts/Base.astro";
         class="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-body marker:text-faint"
       >
         <li>the extension version</li>
-        <li>the install source (store or built from source)</li>
+        <li>the install source</li>
         <li>browser information derived from the user-agent string, when it carries a version</li>
         <li>
           if the popup recorded a failed request, that error's detail, with its provider when known

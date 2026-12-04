@@ -5,7 +5,7 @@ import Base from "../../layouts/Base.astro";
 
 <Base
   title={"隐私政策 \u00b7 Cloud Speech"}
-  description="Cloud Speech 隐私政策: 您的凭据保存在浏览器中, 选中的文字只发送给您选择的服务商, 没有分析统计, 也没有跟踪。"
+  description="Cloud Speech 隐私政策: 您的凭据保存在浏览器中, 选中的文字只发送给当前语音所属的服务商, 没有分析统计, 也没有跟踪。"
   active="privacy"
 >
   <main class="mx-auto max-w-3xl px-6 py-12">
@@ -19,7 +19,7 @@ import Base from "../../layouts/Base.astro";
         条目 (原 Polly for Chrome)。
       </p>
       <p class="mt-3 leading-relaxed text-body">
-        简单来说: 扩展没有服务器、没有分析统计、没有跟踪。您的文字只会通过您自己的凭据, 发送给您选择的语音服务商 (云服务, 或您配置的 OpenAI 兼容服务器: 您自己的或托管的)。
+        简单来说: 扩展没有服务器、没有分析统计、没有跟踪。您的文字只会通过您自己的凭据, 发送给当前语音所属的服务商 (云服务, 或您配置的 OpenAI 兼容服务器: 您自己的或托管的)。该语音何时可能更换, 见下文"选中的文字"中的替代规则。
       </p>
     </header>
 
@@ -50,10 +50,10 @@ import Base from "../../layouts/Base.astro";
         每家服务商只会收到它自己的值。密钥用于验证请求。服务器 URL 或区域决定请求发往哪里。除下文所述的浏览器自身设置同步外, 这些值绝不会发送给我们或任何其他第三方。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        默认情况下, 设置使用浏览器的同步存储 (Chrome 同步或 Firefox 同步)。开启浏览器同步后, 它们会跟随您登录同一浏览器个人资料的所有设备。Google 会对同步的扩展数据做传输与存储加密。
+        扩展的<strong>同步开关</strong> (默认开启) 选择浏览器的扩展同步存储区或本地存储。该存储区是否到达您登录同一账号的其他设备, 由浏览器自身的同步设置决定。Chrome 需开启浏览器同步, Firefox 桌面版需开启附加组件同步, Android 版 Firefox 从不同步它。Google 会对同步的扩展数据做传输与存储加密。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        扩展提供<strong>同步开关</strong>: 在设置中关闭它, 凭据就只保存在当前设备的本地存储中。
+        在设置中关闭该开关, 凭据就只保存在当前设备的本地存储中。
       </p>
 
       <h3 class="mt-5 font-semibold">用户偏好</h3>
@@ -66,7 +66,7 @@ import Base from "../../layouts/Base.astro";
         当您选中文字进行语音合成时, 它会先在您的浏览器中本地处理: 清理并切成小段。然后它会使用您自己的凭据, <strong>直接且仅</strong>发送给当前语音所属的服务商。该服务商是 Amazon Polly、Azure Speech、Google Cloud TTS、OpenAI, 或您配置的 OpenAI 兼容服务器。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        当所选语音不再可用时, 扩展会从您已启用的服务商中挑一个替代语音, 它可能属于另一家服务商。这发生在它的服务商被关闭, 或刷新后的语音列表中不再有它时。之后朗读会发给该语音的服务商, 直到您更换语音, 或它也变得不可用。没有可用的语音时, 什么也不会发送。
+        当扩展在它的语音列表中找不到您选择的语音时, 它可能切换到另一家已启用服务商的语音。之后文字会发给该服务商, 直到您更换语音, 或该语音也遇到同样的情况。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         四家托管服务商通过 HTTPS 在其自有端点接收请求。OpenAI 兼容服务器则在您填写的 URL 接收请求; 对于自托管服务器, 该 URL 可以是明文
@@ -142,7 +142,7 @@ import Base from "../../layouts/Base.astro";
         class="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-body marker:text-faint"
       >
         <li>扩展版本</li>
-        <li>安装来源 (商店或从源码构建)</li>
+        <li>安装来源</li>
         <li>从用户代理字符串得出的浏览器信息, 含版本时</li>
         <li>如果弹出窗口记录了失败的请求, 该错误的详情及其服务商 (已知时)</li>
       </ul>

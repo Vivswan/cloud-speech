@@ -5,7 +5,7 @@ import Base from "../../layouts/Base.astro";
 
 <Base
   title={"隱私權政策 \u00b7 Cloud Speech"}
-  description="Cloud Speech 的隱私權政策: 您的憑證只留在瀏覽器中, 選取的文字只會傳送給您選擇的服務商, 沒有任何分析或追蹤。"
+  description="Cloud Speech 的隱私權政策: 您的憑證只留在瀏覽器中, 選取的文字只會傳送給目前語音所屬的服務商, 沒有任何分析或追蹤。"
   active="privacy"
 >
   <main class="mx-auto max-w-3xl px-6 py-12">
@@ -19,7 +19,7 @@ import Base from "../../layouts/Base.astro";
         Speech 項目 (原 Polly for Chrome)。
       </p>
       <p class="mt-3 leading-relaxed text-body">
-        簡單來說: 這個擴充功能沒有伺服器、沒有分析、也沒有追蹤。您的文字只會使用您自己的憑證, 傳送給您選擇的語音服務商 (雲端服務, 或您設定的 OpenAI 相容伺服器: 您自己的或託管的)。
+        簡單來說: 這個擴充功能沒有伺服器、沒有分析、也沒有追蹤。您的文字只會使用您自己的憑證, 傳送給目前語音所屬的服務商 (雲端服務, 或您設定的 OpenAI 相容伺服器: 您自己的或託管的)。該語音何時可能更換, 見下文「選取的文字」中的替代規則。
       </p>
     </header>
 
@@ -50,10 +50,10 @@ import Base from "../../layouts/Base.astro";
         每家服務商只會收到它自己的值。金鑰用來驗證請求。伺服器 URL 或區域決定請求送往哪裡。除下文所述的瀏覽器自身設定同步外, 這些值絕不會傳送給我們或任何其他第三方。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        設定預設使用瀏覽器的同步儲存空間 (Chrome 同步或 Firefox 同步)。開啟瀏覽器同步後, 它們會跟著您出現在登入同一個瀏覽器設定檔的所有裝置上。Google 會對同步的擴充功能資料做傳輸與儲存加密。
+        擴充功能的<strong>同步開關</strong> (預設開啟) 選擇瀏覽器的擴充功能同步儲存區或本機儲存空間。該儲存區是否到達您登入同一帳戶的其他裝置, 由瀏覽器自身的同步設定決定。Chrome 需開啟瀏覽器同步, Firefox 桌面版需開啟附加元件同步, Android 版 Firefox 從不同步它。Google 會對同步的擴充功能資料做傳輸與儲存加密。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        擴充功能提供<strong>同步開關</strong>: 在設定中關閉它, 憑證就只會保存在目前裝置的本機儲存空間。
+        在設定中關閉該開關, 憑證就只會保存在目前裝置的本機儲存空間。
       </p>
 
       <h3 class="mt-5 font-semibold">使用者偏好設定</h3>
@@ -66,7 +66,7 @@ import Base from "../../layouts/Base.astro";
         當您選取文字進行語音合成時, 文字會先在瀏覽器本機處理: 清理並切成小段。接著它會使用您自己的憑證, <strong>直接且僅</strong>傳送給目前語音所屬的服務商。該服務商是 Amazon Polly、Azure Speech、Google Cloud TTS、OpenAI, 或您設定的 OpenAI 相容伺服器。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        當所選語音不再可用時, 擴充功能會從您已啟用的服務商中挑一個替代語音, 它可能屬於另一家服務商。這發生在它的服務商被關閉, 或重新整理後的語音清單中不再有它時。之後朗讀會傳送給該語音的服務商, 直到您更換語音, 或它也變得不可用。沒有可用的語音時, 什麼也不會傳送。
+        當擴充功能在它的語音清單中找不到您選擇的語音時, 它可能切換到另一家已啟用服務商的語音。之後文字會傳送給該服務商, 直到您更換語音, 或該語音也遇到同樣的情況。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         四家託管服務商透過 HTTPS 在其自有端點接收請求。OpenAI 相容伺服器則在您填寫的 URL 接收請求; 對自行架設的伺服器而言, 該 URL 可以是明文 <span class="value">http://</span> (例如在 localhost 上)。
@@ -141,7 +141,7 @@ import Base from "../../layouts/Base.astro";
         class="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-body marker:text-faint"
       >
         <li>擴充功能版本</li>
-        <li>安裝來源 (商店或從原始碼建置)</li>
+        <li>安裝來源</li>
         <li>從使用者代理字串得出的瀏覽器資訊, 含版本時</li>
         <li>如果彈出視窗記錄了失敗的請求, 該錯誤的詳細資訊及其服務商 (已知時)</li>
       </ul>
