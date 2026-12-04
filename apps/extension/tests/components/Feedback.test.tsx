@@ -38,29 +38,26 @@ const manifest: ReturnType<typeof fakeBrowser.runtime.getManifest> = {
   name: "Cloud Speech",
   version: "2.3.4",
 };
-// fakeBrowser's management.getSelf throws "not implemented" synchronously; this answers as Firefox does,
-// with the one field the listing reads.
-const answerGetSelf = (installType: string) =>
-  vi.spyOn(fakeBrowser.management, "getSelf").mockResolvedValue({ installType } as never);
-
-// fakeBrowser.reset() never restores a deleted namespace, so afterEach puts this back by hand.
-const managementApi = fakeBrowser.management;
 
 const target = import.meta.env.FIREFOX
   ? {
       userAgent:
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:128.0) Gecko/20100101 Firefox/128.0",
       environment: "Firefox 128.0",
-      // The default getSelf double below answers installType "normal": an AMO install.
       listing: "Firefox Add-ons",
     }
   : {
       userAgent:
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.109 Safari/537.36",
       environment: "Chrome 120.0.6099.109",
-      // No update_url in the manifest above: an unpacked build.
       listing: "Built from source",
     };
+
+/** fakeBrowser's management.getSelf throws "not implemented" synchronously; this answers as Firefox
+ *  does, with the one field the listing reads. */
+function answerGetSelf(installType: string): void {
+  vi.spyOn(fakeBrowser.management, "getSelf").mockResolvedValue({ installType } as never);
+}
 
 async function openedIssueUrl(button: string): Promise<URL> {
   const create = vi.spyOn(fakeBrowser.tabs, "create").mockReturnValue(undefined);
@@ -75,8 +72,9 @@ describe("Feedback issue links", () => {
 
   beforeEach(async () => {
     fakeBrowser.reset();
+    // No update_url in the manifest, which Cloud Speech reads as an unpacked Chrome build.
     vi.spyOn(fakeBrowser.runtime, "getManifest").mockReturnValue(manifest);
-    // An AMO install for the Firefox run; Chrome reads the manifest instead and never asks.
+    // On Firefox, installType "normal": an ordinary package install, what "Firefox Add-ons" stands for.
     answerGetSelf("normal");
     Object.defineProperty(navigator, "userAgent", { configurable: true, value: target.userAgent });
     await fakeBrowser.storage.sync.set({
@@ -96,7 +94,6 @@ describe("Feedback issue links", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-    (fakeBrowser as { management?: unknown }).management = managementApi;
     Object.defineProperty(navigator, "userAgent", { configurable: true, value: originalUserAgent });
   });
 
@@ -249,7 +246,7 @@ describe("Feedback issue links", () => {
 
       it("no management namespace at all reports Built from source", async () => {
         // The call throws before any promise exists.
-        delete (fakeBrowser as { management?: unknown }).management;
+        vi.spyOn(fakeBrowser, "management", "get").mockReturnValue(undefined as never);
 
         const url = await openedIssueUrl("feedback.report_bug");
 
