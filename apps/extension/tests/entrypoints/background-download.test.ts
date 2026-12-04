@@ -104,9 +104,9 @@ const SETTINGS: SettingsInput = {
   language: "de-DE",
 };
 
-// The context menu as the background built it, kept in plain state, never read off a vi.fn(): Vitest's clearMocks, on by
-// default, empties every mock's call record before each test, after beforeAll registered the listener and built the menu.
+// Plain state, never a vi.fn(): Vitest's default clearMocks empties every mock's call record before each test, so a call main() made from beforeAll would be gone.
 const menuIds: string[] = [];
+
 let onMenuClick = async (_info: { menuItemId: string; selectionText?: string }): Promise<void> => {
   throw new Error("background did not register a context menu listener");
 };
@@ -165,8 +165,8 @@ const synthesized = () => fakeProvider.synthesize.mock.calls.map(([args]) => arg
 
 describe("context menu speed presets", () => {
   // A preset is the player rate the audio element multiplies the synthesized speed by (startReading in
-  // lib/messaging/transport). Without this, a preset id mapped to the wrong rate, or to none, would play at
-  // whatever rate the player last had, and nothing else would notice.
+  // lib/messaging/transport). Three drifts would otherwise pass unnoticed: a case mapped to another preset's rate plays
+  // at that rate, a case passing no rate plays at the player's last rate, and a case missing from the switch plays nothing.
   it.each([
     ["readAloud1_25x", 1.25],
     ["readAloud1_5x", 1.5],
@@ -177,7 +177,8 @@ describe("context menu speed presets", () => {
     await patchPlaybackRate(0.75);
 
     await onMenuClick({ menuItemId, selectionText: "Preset me" });
-    // Clicked as a registered item: an id renamed in create alone would reach no case and play nothing.
+    // The click is injected with the id, so the created items are checked separately: a real click on an item that
+    // create alone renamed would deliver the new id and reach no case.
     expect(menuIds).toContain(menuItemId);
 
     await vi.waitFor(() => {
