@@ -670,97 +670,111 @@ describe("surfaceError", () => {
   });
 
   const SHORT_KEY = "short-secret-123";
-  const customSeed = {
+  const GOOGLE_KEY = "AIzaSyExampleKey1234";
+  const withGoogle = {
     ...DEFAULT_SETTINGS,
-    ...withProviderPrefs(DEFAULT_SETTINGS, "custom", {
+    ...withProviderPrefs(DEFAULT_SETTINGS, "google", { credentials: { apiKey: GOOGLE_KEY } }),
+  };
+  const seeded = {
+    ...withGoogle,
+    ...withProviderPrefs(withGoogle, "custom", {
       credentials: { baseUrl: "https://tts.example/v1", apiKey: SHORT_KEY },
     }),
   };
+  const unreadable = new Error("storage unavailable");
 
-  // Two reads that cannot vouch for every configured credential: the storage refuses the read, or the
-  // decode salvages away the provider entry that failed the schema (lib/settings/storage.ts). Either
-  // way nothing would blank a key the shape rules miss (above), and the detail travels to the bug report.
-  it.each([
+  // The decode parses each provider entry whole (salvageEntries in lib/settings/storage.ts), so one
+  // field the schema refuses loses that entry's credentials with it. A body carries a key past the
+  // shape rules in two ways: a short key into the detail, and Google's feature name and console link
+  // into the sentence and the fix link; each input's control shows the key in place first. A
+  // provider's own sentence key is locale text, so its advice (the custom 404) survives the fallback.
+  describe.each([
     {
-      cause: "settings cannot be read",
+      cause: "the storage flag read rejects",
       arrange: async () => {
-        await seedSettings(customSeed);
-        const unreadable = new Error("storage unavailable");
+        await seedSettings(seeded);
         vi.spyOn(fakeBrowser.storage.local, "get").mockRejectedValue(unreadable);
+      },
+    },
+    {
+      cause: "the settings read rejects after the flag resolved",
+      arrange: async () => {
+        await seedSettings(seeded);
         vi.spyOn(fakeBrowser.storage.sync, "get").mockRejectedValue(unreadable);
       },
     },
     {
-      cause: "the key's provider entry was salvaged away",
+      cause: "the custom entry was salvaged away and the Google one recovered",
       arrange: async () => {
-        // The salvage warns about the loss; the warning is not under test.
-        vi.spyOn(console, "warn").mockImplementation(() => {});
         await fakeBrowser.storage.sync.set({
-          settings: withMalformedCustomEntry(DEFAULT_SETTINGS, SHORT_KEY),
+          settings: withMalformedCustomEntry(withGoogle, SHORT_KEY),
         });
-        expect(JSON.stringify(credentialsFor(await getSettings(), "custom"))).not.toContain(
-          SHORT_KEY,
-        );
+        const settings = await getSettings();
+        expect(JSON.stringify(credentialsFor(settings, "custom"))).not.toContain(SHORT_KEY);
+        expect(credentialsFor(settings, "google")).toEqual({ apiKey: GOOGLE_KEY });
       },
     },
-  ])(
-    "withholds the detail when $cause, so a key the shape rules miss never reaches the bug report",
-    async ({ arrange }) => {
-      fakeBrowser.reset();
-      Object.assign(fakeBrowser.tabs, { query: vi.fn(async () => []) });
-      const toPopup = vi.spyOn(fakeBrowser.runtime, "sendMessage").mockResolvedValue(undefined);
-      await arrange();
-      const error = http("custom", 401, `Rejected credential ${SHORT_KEY}`);
-      expect(describeFailure(error).detail).toContain(SHORT_KEY);
-
-      await surfaceError(error);
-
-      expect(toPopup).toHaveBeenCalledExactlyOnceWith({
-        to: "popup",
-        id: "backgroundError",
-        payload: {
-          title: TITLE,
-          message:
-            "Your OpenAI-compatible key was rejected. Check it in Settings, or pick a voice from another provider.",
-          detail: expect.stringMatching(/^\[detail withheld: /),
-          providerId: "custom",
-        },
-      });
-      expect(JSON.stringify(toPopup.mock.calls)).not.toContain(SHORT_KEY);
-    },
-  );
-
-  // One lost entry must not unprotect the others: a value the read did recover is still blanked
-  // from the sentence and the fix link, and only the detail is withheld.
-  it("blanks a recovered key from the sentence and the fix link when another provider's entry was salvaged away", async () => {
-    fakeBrowser.reset();
-    Object.assign(fakeBrowser.tabs, { query: vi.fn(async () => []) });
-    const toPopup = vi.spyOn(fakeBrowser.runtime, "sendMessage").mockResolvedValue(undefined);
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    const apiKey = "AIzaSyExampleKey1234";
-    const google = {
-      ...DEFAULT_SETTINGS,
-      ...withProviderPrefs(DEFAULT_SETTINGS, "google", { credentials: { apiKey } }),
-    };
-    await fakeBrowser.storage.sync.set({ settings: withMalformedCustomEntry(google, SHORT_KEY) });
-    const body = `${apiKey} has not been used in project 42 before or it is disabled. Enable it by visiting https://console.cloud.google.com/apis/api/x/overview?key=${apiKey} then retry.`;
-    const error = http("google", 403, body);
-    expect(describeFailure(error).message).toContain(apiKey);
-    expect(describeFailure(error).action?.url).toContain(apiKey);
-
-    await surfaceError(error);
-
-    expect(toPopup).toHaveBeenCalledExactlyOnceWith({
-      to: "popup",
-      id: "backgroundError",
-      payload: {
-        title: TITLE,
+  ])("when $cause", ({ arrange }) => {
+    const inDetail = (shapeOnly: ReturnType<typeof describeFailure>) =>
+      expect(shapeOnly.detail).toContain(SHORT_KEY);
+    it.each([
+      {
+        echoed: "a short key in a custom server's body",
+        error: http("custom", 401, `Rejected credential ${SHORT_KEY}`),
+        key: SHORT_KEY,
         message:
-          "This voice needs the [redacted] switched on in your Google Cloud TTS account. Turn it on, wait a minute, then try again.",
-        detail: expect.stringMatching(/^\[detail withheld: /),
-        providerId: "google",
+          "Your OpenAI-compatible key was rejected. Check it in Settings, or pick a voice from another provider.",
+        providerId: "custom",
+        control: inDetail,
       },
-    });
-    expect(JSON.stringify(toPopup.mock.calls)).not.toContain(apiKey);
+      {
+        echoed: "a short key beside a custom server's 404",
+        error: http("custom", 404, `Not Found (rejected credential ${SHORT_KEY})`),
+        key: SHORT_KEY,
+        message: "The server at that URL does not offer speech. Check the server URL in Settings.",
+        providerId: "custom",
+        control: inDetail,
+      },
+      {
+        echoed: "a Google key in the feature name and the console link",
+        error: http(
+          "google",
+          403,
+          `${GOOGLE_KEY} has not been used in project 42 before or it is disabled. Enable it by visiting https://console.cloud.google.com/apis/api/x/overview?key=${GOOGLE_KEY} then retry.`,
+        ),
+        key: GOOGLE_KEY,
+        message:
+          "Your Google Cloud TTS key is not allowed to use speech. Give it permission in your Google Cloud TTS account, or pick a voice from another provider.",
+        providerId: "google",
+        control: (shapeOnly: ReturnType<typeof describeFailure>) => {
+          expect(shapeOnly.message).toContain(GOOGLE_KEY);
+          expect(shapeOnly.action?.url).toContain(GOOGLE_KEY);
+        },
+      },
+    ])(
+      "keeps $echoed out of every field and withholds the detail, so it never reaches the bug report",
+      async ({ error, key, message, providerId, control }) => {
+        fakeBrowser.reset();
+        Object.assign(fakeBrowser.tabs, { query: vi.fn(async () => []) });
+        const toPopup = vi.spyOn(fakeBrowser.runtime, "sendMessage").mockResolvedValue(undefined);
+        vi.spyOn(console, "warn").mockImplementation(() => {});
+        await arrange();
+        control(describeFailure(error));
+
+        await surfaceError(error);
+
+        expect(toPopup).toHaveBeenCalledExactlyOnceWith({
+          to: "popup",
+          id: "backgroundError",
+          payload: {
+            title: TITLE,
+            message,
+            detail: expect.stringMatching(/^\[detail withheld: /),
+            providerId,
+          },
+        });
+        expect(JSON.stringify(toPopup.mock.calls)).not.toContain(key);
+      },
+    );
   });
 });

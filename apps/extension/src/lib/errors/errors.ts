@@ -132,11 +132,25 @@ interface DescribedFailure {
   /** Already localized; the notice and a stored voice issue show them as they are. */
   words: PlainWords;
 
+  /** The notice with nothing taken from the provider's body: what a read that could not recover every credential may show, since a body can echo one. */
+  stockWords: PlainWords;
+
   /** Unredacted: the thrower's own statement for a failure the extension explains itself, the error's text otherwise. */
   detail: string;
 
   /** Absent for the failures the extension explains itself (no voice, no selection). */
   providerId?: ProviderId;
+}
+
+/** The feature name and the fix link come from the body and go; a sentence
+ *  key is locale text naming the provider alone and stays. api_disabled's
+ *  stock sentence names the feature, so that kind without a sentence of its
+ *  own reads as permission_denied, as the Save & test verdict already classes
+ *  it (lib/messaging/provider-validation.ts). */
+function bodyFreeReading(description: ErrorDescription): ErrorDescription {
+  const { kind, messageKey } = description;
+  if (kind !== "api_disabled") return messageKey ? { kind, messageKey } : { kind };
+  return messageKey ? { kind, messageKey } : { kind: "permission_denied" };
 }
 
 function toDescribedFailure(error: unknown, context: FailureContext): DescribedFailure {
@@ -148,13 +162,17 @@ function toDescribedFailure(error: unknown, context: FailureContext): DescribedF
     if (error.action) {
       words.action = { label: i18n.t(error.action.labelKey), url: error.action.url };
     }
-    return { words, detail: error.detail };
+    // Locale keys and a fixed URL, nothing from a provider's body: its own stock form.
+    return { words, stockWords: words, detail: error.detail };
   }
 
   const { provider, description } = attribute(error, context);
-  const words = notice(provider, description, context.operation ?? "read");
+  const operation = context.operation ?? "read";
+  const words = notice(provider, description, operation);
+  const stockWords = notice(provider, bodyFreeReading(description), operation);
   const detail = errorText(error);
-  return provider ? { words, detail, providerId: provider.id } : { words, detail };
+  const described: DescribedFailure = { words, stockWords, detail };
+  return provider ? { ...described, providerId: provider.id } : described;
 }
 
 /** Detail made safe by shape alone (redactSecrets), for a caller without the
@@ -193,17 +211,18 @@ async function configuredCredentials(): Promise<ConfiguredCredentials> {
  *  as a whole token; see configuredSpans in lib/errors/redaction.ts).
  *
  *  fix link carrying a value  -> dropped; blanked, it would lead nowhere
- *  credentials not all known  -> the recovered ones still blanked, the detail replaced by DETAIL_WITHHELD:
- *                                shape alone misses a short key, and the detail travels to the bug report
+ *  credentials not all known  -> the stock words and the detail replaced by DETAIL_WITHHELD: a body can
+ *                                echo a key the shape rules miss into the sentence, the fix link, and the
+ *                                detail that travels to the bug report
  */
 async function withoutCredentials(described: DescribedFailure): Promise<ErrorPayload> {
   const { values, complete } = await configuredCredentials();
   const blank = (text: string) => redactCredentials(text, values);
-  const { words, detail } = described;
+  const words = complete ? described.words : described.stockWords;
   const safe: ErrorPayload = {
     title: blank(words.title),
     message: blank(words.message),
-    detail: complete ? sanitizeDetail(detail, values) : DETAIL_WITHHELD,
+    detail: complete ? sanitizeDetail(described.detail, values) : DETAIL_WITHHELD,
   };
   if (words.action && blank(words.action.url) === words.action.url) {
     safe.action = { label: blank(words.action.label), url: words.action.url };
