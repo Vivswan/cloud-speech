@@ -5,7 +5,7 @@ import Base from "../../layouts/Base.astro";
 
 <Base
   title={"隱私權政策 \u00b7 Cloud Speech"}
-  description="Cloud Speech 的隱私權政策: 您的憑證只留在瀏覽器中, 選取的文字只會傳送給目前語音所屬的服務商, 沒有任何分析或追蹤。"
+  description="Cloud Speech 的隱私權政策: 您的憑證只留在瀏覽器中, 選取的文字只會傳送給目前語音所屬的服務商 (替代規則見「選取的文字」一節), 沒有任何分析或追蹤。"
   active="privacy"
 >
   <main class="mx-auto max-w-3xl px-6 py-12">
@@ -47,10 +47,16 @@ import Base from "../../layouts/Base.astro";
         <li>您設定的 OpenAI 相容伺服器: 伺服器 URL 與選填的 API 金鑰</li>
       </ul>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        每家服務商只會收到它自己的值。金鑰用來驗證請求。伺服器 URL 或區域決定請求送往哪裡。除下文所述的瀏覽器自身設定同步外, 這些值絕不會傳送給我們或任何其他第三方。
+        每家服務商只會收到它自己的值。金鑰用來驗證請求。伺服器 URL 或區域決定請求送往哪裡。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        擴充功能的<strong>同步開關</strong> (預設開啟) 選擇瀏覽器的擴充功能同步儲存區或本機儲存空間。該儲存區是否到達您登入同一帳戶的其他裝置, 由瀏覽器自身的同步設定決定。Chrome 需開啟瀏覽器同步, Firefox 桌面版需開啟附加元件同步, Android 版 Firefox 從不同步它。Google 會對同步的擴充功能資料做傳輸與儲存加密。
+        除下文所述的瀏覽器自身設定同步外, 這些值絕不會傳送給我們或任何其他第三方。只有當服務商回傳了金鑰, 且擴充功能無法讀取您儲存的金鑰來去除它時, 金鑰才可能進入問題回報 (見「第三方服務」)。
+      </p>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        擴充功能的<strong>同步開關</strong> (預設開啟) 選擇瀏覽器的擴充功能同步儲存區或本機儲存空間。該儲存區是否到達您登入同一瀏覽器帳戶的其他裝置, 由瀏覽器自身的同步設定決定。
+      </p>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        Chrome 需要開啟瀏覽器同步, Firefox 桌面版需要開啟附加元件同步, Android 版 Firefox 從不同步它。Google 會對同步的擴充功能資料做傳輸與儲存加密。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         在設定中關閉該開關, 憑證就只會保存在目前裝置的本機儲存空間。
@@ -66,7 +72,7 @@ import Base from "../../layouts/Base.astro";
         當您選取文字進行語音合成時, 文字會先在瀏覽器本機處理: 清理並切成小段。接著它會使用您自己的憑證, <strong>直接且僅</strong>傳送給目前語音所屬的服務商。該服務商是 Amazon Polly、Azure Speech、Google Cloud TTS、OpenAI, 或您設定的 OpenAI 相容伺服器。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        當擴充功能在它的語音清單中找不到您選擇的語音時, 它可能切換到另一家已啟用服務商的語音。之後文字會傳送給該服務商, 直到您更換語音, 或該語音也遇到同樣的情況。
+        當擴充功能在它的語音清單中找不到您選擇的語音時, 它可能切換到另一家已啟用服務商的語音。之後文字會傳送給該服務商, 直到您更換語音, 或擴充功能再次替換該語音。這發生在它從清單中消失, 或它的朗讀、試聽或語音檢查失敗之後。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         四家託管服務商透過 HTTPS 在其自有端點接收請求。OpenAI 相容伺服器則在您填寫的 URL 接收請求; 對自行架設的伺服器而言, 該 URL 可以是明文 <span class="value">http://</span> (例如在 localhost 上)。
@@ -149,7 +155,7 @@ import Base from "../../layouts/Base.astro";
         失敗的請求指朗讀、試聽、下載、「儲存並測試」的檢查或播放控制, 或背景未及時回應的請求。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        服務商的錯誤詳細資訊在離開擴充功能之前會去除您設定的憑證值和符合常見金鑰模式的文字。如果擴充功能無法讀取每一筆已儲存的憑證來完成去除, 則該詳細資訊不會隨回報送出。
+        服務商的錯誤詳細資訊在離開擴充功能之前會去除您設定的憑證值和符合常見金鑰模式的文字。如果擴充功能無法讀取您儲存的金鑰, 它會去除符合常見金鑰模式的文字, 並仍然包含該詳細資訊。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         在表單中您可以修改欄位並留空選填欄位。送出後會建立公開的 issue。
