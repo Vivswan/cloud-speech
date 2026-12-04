@@ -165,11 +165,9 @@ const POLLY_VOICES = [
   },
 ];
 
-/** One synthesis as stubPolly recorded it: accessKeyId from the SigV4 Authorization header, the rest from the JSON body. */
 interface PollySynthesis {
   voice: string;
   engine: string;
-  format: string;
   accessKeyId: string;
   text: string;
 }
@@ -189,7 +187,6 @@ async function stubPolly(context: BrowserContext): Promise<{ syntheses: PollySyn
       syntheses.push({
         voice: body.VoiceId ?? "",
         engine: body.Engine ?? "",
-        format: body.OutputFormat ?? "",
         accessKeyId: /Credential=([^/]+)\//.exec(signature)?.[1] ?? "",
         text: body.Text ?? "",
       });
