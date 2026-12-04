@@ -5,7 +5,7 @@ import Base from "../layouts/Base.astro";
 
 <Base
   title={"Privacy policy \u00b7 Cloud Speech"}
-  description="Privacy policy for Cloud Speech: your credentials stay in your browser, selected text goes only to the provider you choose, no analytics or tracking."
+  description="Privacy policy for Cloud Speech: credentials stay in your browser, selected text goes only to the current voice's provider (see Selected text), no analytics or tracking."
   active="privacy"
 >
   <main class="mx-auto max-w-3xl px-6 py-12">
@@ -13,15 +13,16 @@ import Base from "../layouts/Base.astro";
 
     <header class="mt-8">
       <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Privacy policy</h1>
-      <p class="mt-2 text-sm text-muted">Last updated: September 2026</p>
+      <p class="mt-2 text-sm text-muted">Last updated: December 2026</p>
       <p class="mt-4 leading-relaxed text-body">
         This policy covers the Cloud Speech extension on every store it ships from. On the Chrome
         Web Store that is the Cloud Speech listing.
       </p>
       <p class="mt-3 leading-relaxed text-body">
         The short version: the extension has no servers, no analytics, and no tracking. Your text
-        goes only to the speech provider you choose (a cloud service, or the OpenAI-compatible
-        server you configure: your own or a hosted one), using your own credentials.
+        goes only to the provider of the current voice (a cloud service, or the OpenAI-compatible
+        server you configure: your own or a hosted one), using your own credentials. The
+        replacement rule under Selected text says when that voice can change.
       </p>
     </header>
 
@@ -40,20 +41,40 @@ import Base from "../layouts/Base.astro";
 
       <h3 class="mt-5 font-semibold">API credentials</h3>
       <p class="mt-2 text-sm leading-relaxed text-body">
-        The extension stores the API credentials you provide for Amazon Polly (access key, secret
-        key, region), Azure Speech (key, region), Google Cloud Text-to-Speech (API key), OpenAI
-        (API key), and/or any OpenAI-compatible server you configure (server URL and an optional
-        API key) in your browser using the browser's extension storage API
-        (<span class="value">browser.storage</span>). They are used solely to authenticate with the
-        provider you selected and are never transmitted to us or to any other third party, other
-        than your browser's own settings sync, described below. We operate no servers.
+        The extension stores the credentials you enter in your browser, using the browser's
+        extension storage API (<span class="value">browser.storage</span>). We operate no servers.
+      </p>
+      <ul
+        class="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-body marker:text-faint"
+      >
+        <li>Amazon Polly: access key, secret key, region</li>
+        <li>Azure Speech: key, region</li>
+        <li>Google Cloud Text-to-Speech: API key</li>
+        <li>OpenAI: API key</li>
+        <li>An OpenAI-compatible server you configure: server URL and an optional API key</li>
+      </ul>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        Each provider receives only its own values. A key authenticates the request. A server URL
+        or a region says where the request goes.
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        By default, settings use your browser's sync storage (Chrome Sync or Firefox Sync), so
-        they follow you across devices signed into the same browser profile (Google encrypts
-        synced extension data in transit and at rest). The extension has a
-        <strong>sync toggle</strong>: turn it off in Settings to keep credentials in local storage
-        on the current device only.
+        The values are never transmitted to us or to any other third party, other than your
+        browser's own settings sync, described next. A key can reach the error notice or a bug
+        report only if an error message quoted it in a form the blanking did not match.
+        Third-party services describes that blanking.
+      </p>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        The extension's <strong>sync toggle</strong>, on by default, chooses between the browser's
+        extension sync area and local storage. Whether that area reaches your other devices signed
+        into the same browser account is your browser's own sync setting.
+      </p>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        Chrome must be set to save extension data to your Google Account; Firefox desktop needs
+        Add-ons sync on; Firefox for Android never syncs it. Google encrypts synced data in transit.
+      </p>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        Turn the toggle off in Settings to keep credentials in local storage on the current device
+        only.
       </p>
 
       <h3 class="mt-5 font-semibold">User preferences</h3>
@@ -64,15 +85,39 @@ import Base from "../layouts/Base.astro";
 
       <h3 class="mt-5 font-semibold">Selected text</h3>
       <p class="mt-2 text-sm leading-relaxed text-body">
-        When you select text for speech synthesis, it is processed locally in your browser
-        (sanitized and split into chunks) and sent <strong>directly and only</strong> to the one
-        provider you have selected (Amazon Polly, Azure Speech, Google Cloud TTS, OpenAI, or the
-        OpenAI-compatible server you configured) using your own credentials.
+        When you select text for speech synthesis, it is processed locally in your browser:
+        sanitized and split into chunks. It is then sent <strong>directly and only</strong> to the
+        provider of the current voice, using your own credentials. That provider is Amazon Polly,
+        Azure Speech, Google Cloud TTS, OpenAI, or the OpenAI-compatible server you configured.
+      </p>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        When the extension cannot find your chosen voice, it may switch to another enabled
+        provider's voice. Text goes to that provider until you change the voice or the extension
+        replaces it.
+      </p>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        The extension may replace that voice when it is missing from the lists, when you disable
+        its provider, or after a failed read, preview, or voice check. It may pick another voice,
+        or the same voice with another model.
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         The four hosted providers are reached over HTTPS at their own endpoints. An
         OpenAI-compatible server is reached at the URL you entered; for a self-hosted server that
         URL may be plain <span class="value">http://</span> (for example on localhost).
+      </p>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        The extension contacts the other providers you configured for three reasons only.
+      </p>
+      <ul
+        class="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-body marker:text-faint"
+      >
+        <li>Save &amp; test: short requests that validate the credentials and check voices</li>
+        <li>A voice preview: a short built-in sample, sent to that voice's provider</li>
+        <li>A voice-list fetch, while the provider is enabled</li>
+      </ul>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        OpenAI's voice list is built in, and a voice list you type for an OpenAI-compatible server
+        is used instead, so neither is fetched. No other provider is contacted.
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         We do not store, log, or have any access to this content. The extension keeps the most
@@ -88,22 +133,25 @@ import Base from "../layouts/Base.astro";
       >
         <li>No analytics, telemetry, or usage tracking of any kind</li>
         <li>No advertising and no third-party trackers</li>
-        <li>No selling, trading, or transferring of your data; we never see it</li>
         <li>
-          No servers of our own: the extension's own requests go only to the speech provider you
+          No selling, trading, or transferring of your data; nothing reaches us unless you
+          submit it on GitHub yourself
+        </li>
+        <li>
+          No servers of our own: the extension's own requests go only to the speech providers you
           configured; the Feedback buttons open GitHub or your store's review page in a new tab
           (see Third-party services)
         </li>
-        <li>No sending of your text to providers you have not selected</li>
+        <li>No sending of your text to providers you have not enabled</li>
       </ul>
     </section>
 
     <section class="mt-10">
       <h2 class="text-xl font-semibold tracking-tight">Third-party services</h2>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        When you use the extension, selected text is sent from your browser to the provider you
-        chose, under your own account (or to the OpenAI-compatible server you configured). How that
-        provider handles the data is governed by its own privacy policy:
+        When you use the extension, selected text is sent from your browser to the current voice's
+        provider, under your own account (or to the OpenAI-compatible server you configured). How
+        that provider handles the data is governed by its own privacy policy:
       </p>
       <ul
         class="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-body marker:text-faint"
@@ -132,12 +180,38 @@ import Base from "../layouts/Base.astro";
         </li>
       </ul>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        The Report a bug button in Feedback opens a GitHub new-issue page in a new tab whose URL
-        carries the extension version, the install source (store or built from source), your
-        browser and its version, and the name of your selected provider, so GitHub receives those
-        values when the page loads. The Request a feature / provider button opens the feature
-        request form with nothing but the template selected. Neither URL ever carries credentials
-        or text.
+        The Report a bug button in Feedback opens a GitHub new-issue page in a new tab. The bug
+        form's fields travel in that page's URL, so GitHub receives them as soon as the page opens,
+        before you submit anything:
+      </p>
+      <ul
+        class="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-body marker:text-faint"
+      >
+        <li>the extension version</li>
+        <li>the install source</li>
+        <li>browser information derived from the user-agent string, when it carries a version</li>
+        <li>
+          if the popup recorded a failed request, that error's detail, with its provider when known
+        </li>
+      </ul>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        A failed request is a read, a preview, a download, a Save &amp; test check, or a playback
+        control, or one the background did not answer in time.
+      </p>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        A provider's error detail has your configured credential values and text matching common
+        key patterns blanked before it leaves the extension, as far as the blanking matches them.
+        If the extension cannot read your saved keys, it blanks by pattern alone and still includes
+        the detail.
+      </p>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        On the form you can change the fields and leave the optional ones out. Submitting creates
+        a public issue.
+      </p>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        The Request a feature / provider button opens the feature request form with nothing but
+        the template selected. Neither URL carries the text you had read aloud, except where a
+        provider's own error message quoted it back.
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         The Leave a review button opens the review page of the store you installed from, with no
@@ -189,12 +263,14 @@ import Base from "../layouts/Base.astro";
         class="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-body marker:text-faint"
       >
         <li>
-          direct communication with the provider you configured (HTTPS for the four hosted
+          direct communication with the providers you configured (HTTPS for the four hosted
           providers; an OpenAI-compatible server uses the URL you entered)
         </li>
         <li>your browser's own settings sync, if enabled</li>
         <li>a settings export file you create yourself</li>
-        <li>the name of your selected provider in the Feedback URL</li>
+        <li>
+          the bug report fields in the Feedback URL, described under Third-party services above
+        </li>
       </ul>
     </section>
 
