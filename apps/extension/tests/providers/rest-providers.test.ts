@@ -166,6 +166,8 @@ describe("google provider (REST)", () => {
       operation: "synthesis",
       status: 200,
       message: "Google Cloud TTS synthesis failed: HTTP 200 (no audio in the response)",
+      // The no-audio error builds itself; the text it sent must still ride along for the redaction.
+      sentText: "Hello.",
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

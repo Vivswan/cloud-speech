@@ -152,6 +152,8 @@ describe("polly synthesize (SDK send spied)", () => {
       operation: "synthesis",
       status: 200,
       message: "Amazon Polly synthesis failed: HTTP 200 (no audio in the response)",
+      // The no-audio error builds itself; the text it sent must still ride along for the redaction.
+      sentText: "Hi.",
     });
     expect(pollySends).toHaveLength(1);
   });
