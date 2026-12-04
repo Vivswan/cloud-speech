@@ -13,7 +13,7 @@ import Base from "../layouts/Base.astro";
 
     <header class="mt-8">
       <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Privacy policy</h1>
-      <p class="mt-2 text-sm text-muted">Last updated: September 2026</p>
+      <p class="mt-2 text-sm text-muted">Last updated: December 2026</p>
       <p class="mt-4 leading-relaxed text-body">
         This policy covers the Cloud Speech extension on every store it ships from. On the Chrome
         Web Store that is the Cloud Speech listing (formerly Polly for Chrome).
@@ -45,7 +45,7 @@ import Base from "../layouts/Base.astro";
         (API key), and/or any OpenAI-compatible server you configure (server URL and an optional
         API key) in your browser using the browser's extension storage API
         (<span class="value">browser.storage</span>). They are used solely to authenticate with the
-        provider you selected and are never transmitted to us or to any other third party, other
+        provider each belongs to and are never transmitted to us or to any other third party, other
         than your browser's own settings sync, described below. We operate no servers.
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
@@ -75,6 +75,14 @@ import Base from "../layouts/Base.astro";
         URL may be plain <span class="value">http://</span> (for example on localhost).
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
+        The other providers you entered credentials for are contacted in three cases only: when
+        you press Save &amp; test (short requests that validate the credentials and check voices),
+        when you preview one of their voices (a short built-in sample), and, while the
+        provider is enabled, when its voice list is fetched. OpenAI's voice list is built in and a
+        voice list you type for an OpenAI-compatible server is used instead, so neither is fetched.
+        No other provider is contacted.
+      </p>
+      <p class="mt-3 text-sm leading-relaxed text-body">
         We do not store, log, or have any access to this content. The extension keeps the most
         recent read's audio, together with the text it was made from, in IndexedDB on your device
         so that a replay does not call the provider again.
@@ -88,9 +96,12 @@ import Base from "../layouts/Base.astro";
       >
         <li>No analytics, telemetry, or usage tracking of any kind</li>
         <li>No advertising and no third-party trackers</li>
-        <li>No selling, trading, or transferring of your data; we never see it</li>
         <li>
-          No servers of our own: the extension's own requests go only to the speech provider you
+          No selling, trading, or transferring of your data; nothing reaches us unless you
+          submit it on GitHub yourself
+        </li>
+        <li>
+          No servers of our own: the extension's own requests go only to the speech providers you
           configured; the Feedback buttons open GitHub or your store's review page in a new tab
           (see Third-party services)
         </li>
@@ -132,12 +143,19 @@ import Base from "../layouts/Base.astro";
         </li>
       </ul>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        The Report a bug button in Feedback opens a GitHub new-issue page in a new tab whose URL
-        carries the extension version, the install source (store or built from source), your
-        browser and its version, and the name of your selected provider, so GitHub receives those
-        values when the page loads. The Request a feature / provider button opens the feature
-        request form with nothing but the template selected. Neither URL ever carries credentials
-        or text.
+        The Report a bug button in Feedback opens a GitHub new-issue page in a new tab. The bug
+        form's fields travel in that page's URL, so GitHub receives them when the page opens,
+        before you submit anything: the extension version, the install source (store or built
+        from source), browser information derived from the user-agent string when it carries a
+        version, and, if the popup recorded a failed request (a read, a preview, a download, a Save
+        &amp; test check, or a playback control, or one the background did not answer in time),
+        that error's detail with its provider when known. A provider's error detail has your
+        configured credential values and any key-shaped text blanked before it leaves the
+        extension. If the extension cannot read every saved credential to blank it, that detail is
+        left out of the report. On the form you can change the fields and leave the optional ones
+        out; submitting creates a public issue. The Request a feature / provider button opens the
+        feature request form with nothing but the template selected. Neither URL carries the text
+        you had read aloud, except where a provider's own error message quoted it back.
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         The Leave a review button opens the review page of the store you installed from, with no
@@ -189,12 +207,14 @@ import Base from "../layouts/Base.astro";
         class="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-body marker:text-faint"
       >
         <li>
-          direct communication with the provider you configured (HTTPS for the four hosted
+          direct communication with the providers you configured (HTTPS for the four hosted
           providers; an OpenAI-compatible server uses the URL you entered)
         </li>
         <li>your browser's own settings sync, if enabled</li>
         <li>a settings export file you create yourself</li>
-        <li>the name of your selected provider in the Feedback URL</li>
+        <li>
+          the bug report fields in the Feedback URL, described under Third-party services above
+        </li>
       </ul>
     </section>
 
