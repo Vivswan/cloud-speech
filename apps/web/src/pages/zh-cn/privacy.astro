@@ -35,13 +35,25 @@ import Base from "../../layouts/Base.astro";
 
       <h3 class="mt-5 font-semibold">API 凭据</h3>
       <p class="mt-2 text-sm leading-relaxed text-body">
-        扩展使用浏览器的扩展存储 API (<span class="value">browser.storage</span>) 在您的浏览器中保存您为
-        Amazon Polly (访问密钥 ID、私有访问密钥、区域)、Azure Speech (密钥、区域)、Google Cloud
-        Text-to-Speech (API 密钥)、OpenAI (API 密钥) 和/或您配置的任意 OpenAI 兼容服务器 (服务器 URL 和可选的 API
-        密钥) 提供的凭据。它们仅用于向各自所属的服务商进行身份验证, 除下文所述的浏览器自身设置同步外, 绝不会发送给我们或任何其他第三方。我们不运营任何服务器。
+        扩展使用浏览器的扩展存储 API (<span class="value">browser.storage</span>) 把您输入的凭据保存在您的浏览器中。我们不运营任何服务器。
+      </p>
+      <ul
+        class="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-body marker:text-faint"
+      >
+        <li>Amazon Polly: 访问密钥 ID、私有访问密钥、区域</li>
+        <li>Azure Speech: 密钥、区域</li>
+        <li>Google Cloud Text-to-Speech: API 密钥</li>
+        <li>OpenAI: API 密钥</li>
+        <li>您配置的 OpenAI 兼容服务器: 服务器 URL 和可选的 API 密钥</li>
+      </ul>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        每家服务商只会收到它自己的值。密钥用于验证请求。服务器 URL 或区域决定请求发往哪里。除下文所述的浏览器自身设置同步外, 这些值绝不会发送给我们或任何其他第三方。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        默认情况下, 设置使用浏览器的同步存储 (Chrome 同步或 Firefox 同步), 因此会跟随您登录同一浏览器个人资料的所有设备 (Google 会对同步的扩展数据做传输与存储加密)。扩展提供<strong>同步开关</strong>: 在设置中关闭它, 凭据就只保存在当前设备的本地存储中。
+        默认情况下, 设置使用浏览器的同步存储 (Chrome 同步或 Firefox 同步)。开启浏览器同步后, 它们会跟随您登录同一浏览器个人资料的所有设备。Google 会对同步的扩展数据做传输与存储加密。
+      </p>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        扩展提供<strong>同步开关</strong>: 在设置中关闭它, 凭据就只保存在当前设备的本地存储中。
       </p>
 
       <h3 class="mt-5 font-semibold">用户偏好</h3>
@@ -51,16 +63,27 @@ import Base from "../../layouts/Base.astro";
 
       <h3 class="mt-5 font-semibold">选中的文字</h3>
       <p class="mt-2 text-sm leading-relaxed text-body">
-        当您选中文字进行语音合成时, 它会先在您的浏览器中本地处理 (清理并拆分成分段), 然后使用您自己的凭据,
-        <strong>直接且仅</strong>发送给您选定的那一家服务商 (Amazon Polly、Azure
-        Speech、Google Cloud TTS、OpenAI, 或您配置的 OpenAI 兼容服务器)。
+        当您选中文字进行语音合成时, 它会先在您的浏览器中本地处理: 清理并切成小段。然后它会使用您自己的凭据, <strong>直接且仅</strong>发送给当前语音所属的服务商。该服务商是 Amazon Polly、Azure Speech、Google Cloud TTS、OpenAI, 或您配置的 OpenAI 兼容服务器。
+      </p>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        当所选语音不再可用时, 扩展会从您已启用的服务商中挑一个替代语音, 它可能属于另一家服务商。这发生在它的服务商被关闭, 或刷新后的语音列表中不再有它时。之后朗读会发给该语音的服务商, 直到您更换语音, 或它也变得不可用。没有可用的语音时, 什么也不会发送。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         四家托管服务商通过 HTTPS 在其自有端点接收请求。OpenAI 兼容服务器则在您填写的 URL 接收请求; 对于自托管服务器, 该 URL 可以是明文
         <span class="value">http://</span> (例如 localhost 上)。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        您输入了凭据的其他服务商只会在三种情况下被联系: 您点击"保存并测试"时 (用于验证凭据和检查语音的简短请求), 您试听它们的某个语音时 (一段简短的内置示例), 以及在该服务商启用期间获取其语音列表时。OpenAI 的语音列表是内置的, 您为兼容 OpenAI 的服务器输入的语音列表会直接使用, 因此这两者都不会被获取。不会联系任何其他服务商。
+        对于您配置的其他服务商, 扩展只会出于三种原因联系它们。
+      </p>
+      <ul
+        class="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-body marker:text-faint"
+      >
+        <li>"保存并测试": 用于验证凭据和检查语音的简短请求</li>
+        <li>语音试听: 一段简短的内置示例, 发送给该语音所属的服务商</li>
+        <li>获取语音列表, 在该服务商启用期间</li>
+      </ul>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        OpenAI 的语音列表是内置的, 您为兼容 OpenAI 的服务器输入的语音列表会直接使用, 因此这两者都不会被获取。不会联系任何其他服务商。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         我们不会存储或记录这些内容, 也无法访问它们。扩展会把最近一次朗读的音频连同生成它的文字一起保存在您设备上的 IndexedDB 中, 这样重播时无需再次调用服务商。
@@ -78,14 +101,14 @@ import Base from "../../layouts/Base.astro";
         <li>
           我们没有自己的服务器: 扩展自身的请求只发往您配置的语音服务商; "反馈"中的按钮会在新标签页打开 GitHub 或您所用商店的评价页面 (见"第三方服务")
         </li>
-        <li>不会把您的文字发送给您未选择的服务商</li>
+        <li>不会把您的文字发送给您未启用的服务商</li>
       </ul>
     </section>
 
     <section class="mt-10">
       <h2 class="text-xl font-semibold tracking-tight">第三方服务</h2>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        使用扩展时, 选中的文字会从您的浏览器发送给您选择的服务商, 走的是您自己的账号 (或发往您配置的 OpenAI 兼容服务器)。该服务商如何处理这些数据, 由其自身的隐私政策约束:
+        使用扩展时, 选中的文字会从您的浏览器发送给当前语音所属的服务商, 走的是您自己的账号 (或发往您配置的 OpenAI 兼容服务器)。该服务商如何处理这些数据, 由其自身的隐私政策约束:
       </p>
       <ul
         class="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-body marker:text-faint"
@@ -113,7 +136,27 @@ import Base from "../../layouts/Base.astro";
         </li>
       </ul>
       <p class="mt-3 text-sm leading-relaxed text-body">
-        "反馈"中的"报告问题"按钮会在新标签页打开 GitHub 的新建 issue 页面。问题表单的字段随该页面的 URL 传送, 因此在您提交任何内容之前, 页面一打开 GitHub 就已收到它们: 扩展版本、安装来源 (商店或从源码构建)、从用户代理字符串得出的浏览器信息 (含版本时), 以及如果弹出窗口记录了失败的请求 (朗读、试听、下载、"保存并测试"的检查或播放控制, 或后台未及时应答的请求), 该错误的详情及其服务商 (已知时)。服务商的错误详情在离开扩展之前会去除您配置的凭据值和任何形似密钥的文本。如果扩展无法读取每一条已保存的凭据来完成去除, 则该详情不会随报告发送。在表单中您可以修改字段并留空可选字段; 提交后会创建公开的 issue。"请求功能 / 服务商"按钮打开功能请求表单, 除选定模板外不携带任何内容。两个 URL 都不携带您朗读过的文字, 除非服务商自己的错误信息把它引用了回来。
+        "反馈"中的"报告问题"按钮会在新标签页打开 GitHub 的新建 issue 页面。问题表单的字段随该页面的 URL 传送, 因此页面一打开, 在您提交任何内容之前, GitHub 就已收到它们:
+      </p>
+      <ul
+        class="mt-3 list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-body marker:text-faint"
+      >
+        <li>扩展版本</li>
+        <li>安装来源 (商店或从源码构建)</li>
+        <li>从用户代理字符串得出的浏览器信息, 含版本时</li>
+        <li>如果弹出窗口记录了失败的请求, 该错误的详情及其服务商 (已知时)</li>
+      </ul>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        失败的请求指朗读、试听、下载、"保存并测试"的检查或播放控制, 或后台未及时应答的请求。
+      </p>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        服务商的错误详情在离开扩展之前会去除您配置的凭据值和符合常见密钥模式的文本。如果扩展无法读取每一条已保存的凭据来完成去除, 则该详情不会随报告发送。
+      </p>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        在表单中您可以修改字段并留空可选字段。提交后会创建公开的 issue。
+      </p>
+      <p class="mt-3 text-sm leading-relaxed text-body">
+        "请求功能 / 服务商"按钮打开功能请求表单, 除选定模板外不携带任何内容。两个 URL 都不携带您朗读过的文字, 除非服务商自己的错误信息把它引用了回来。
       </p>
       <p class="mt-3 text-sm leading-relaxed text-body">
         "留下评价"按钮会打开您安装来源商店的评价页面, 不带任何额外参数。
