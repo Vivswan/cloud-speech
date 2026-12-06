@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { withProviderPrefs } from "@/lib/settings/provider-state";
 import { reconcile, selectVoice } from "@/lib/settings/reconcile";
 import {
   DEFAULT_SETTINGS,
@@ -11,8 +10,6 @@ import {
   type VoiceModelRef,
   withVoiceIssue,
 } from "@/lib/settings/storage";
-import { upgradeSettingsBlob } from "@/migrations";
-import { settingsFromFlatKeys } from "@/migrations/flat-keys-to-settings-object";
 import type { NormalizedVoice } from "@/providers/types";
 
 const joanna: NormalizedVoice = {
@@ -351,20 +348,10 @@ describe("reconcile with voice issues", () => {
     );
   });
 
-  it("keeps the flagged voice a Google-fork install had selected", () => {
-    // The fork conversion remembers the selected voice under the voice's own
-    // language while `language` keeps its default, so the provenance check
-    // must not be tied to the current language.
-    const converted = SettingsSchema.parse(
-      upgradeSettingsBlob(
-        settingsFromFlatKeys({ apiKey: "AIza-example", locale: "fr-FR-Wavenet-A" }),
-      ),
-    );
-    // Save & test enables the provider; the conversion alone does not.
-    const enabled = SettingsSchema.parse({
-      ...converted,
-      ...withProviderPrefs(converted, "google", { enabled: true }),
-    });
+  it("keeps a flagged voice remembered under a language other than the current one", () => {
+    // A stored blob can hold the pick under the voice's own language while
+    // `language` points elsewhere, so the provenance check must not be tied
+    // to the current language.
     const denise: NormalizedVoice = {
       id: "fr-FR-Wavenet-A",
       providerId: "google",
@@ -379,11 +366,17 @@ describe("reconcile with voice issues", () => {
       languageCodes: ["en-US"],
       models: ["standard"],
     };
+    // An engine the voice does not offer: the repair must keep the flagged voice too.
+    const settings = settingsWith({
+      selection: { providerId: "google", voiceId: denise.id, model: "neural" },
+      voicesByLanguage: { "fr-FR": { providerId: "google", voiceId: denise.id } },
+      perProvider: { google: { credentials: {}, enabled: true } },
+      language: "en-US",
+    });
     const wavenetDown = flagged({ providerId: "google", voiceId: denise.id, model: "wavenet" });
-    expect(enabled).toMatchObject({ language: "en-US" });
-    expect(reconcile(enabled, [denise, english], wavenetDown).selection).toEqual({
+    expect(reconcile(settings, [denise, english], wavenetDown).selection).toEqual({
       providerId: "google",
-      voiceId: "fr-FR-Wavenet-A",
+      voiceId: denise.id,
       model: "wavenet",
     });
   });

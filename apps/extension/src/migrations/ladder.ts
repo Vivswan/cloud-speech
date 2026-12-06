@@ -1,4 +1,3 @@
-import { flatKeysToSettingsObject } from "./flat-keys-to-settings-object";
 import { perProviderCredentials } from "./per-provider-credentials";
 
 // ---------------------------------------------------------------------------
@@ -26,8 +25,8 @@ export interface Ladder {
   steps: readonly SettingsMigration[];
 }
 
-export const FIRST_VERSION = 0;
+export const FIRST_VERSION = 1;
 
-export const MIGRATIONS = [flatKeysToSettingsObject, perProviderCredentials] as const;
+export const MIGRATIONS = [perProviderCredentials] as const;
 
 export const SETTINGS_VERSION = FIRST_VERSION + MIGRATIONS.length;

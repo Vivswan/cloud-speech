@@ -1,7 +1,5 @@
-import { browser } from "#imports";
-import { logError, logInfo, logWarning } from "@/lib/errors/log";
-import { enqueueWrite, salvageSettings } from "@/lib/settings/storage";
-import { FLAT_KEYS, flatKeysToSettingsObject, hasFlatKeys } from "./flat-keys-to-settings-object";
+import { logWarning } from "@/lib/errors/log";
+import { enqueueWrite } from "@/lib/settings/storage";
 import {
   FIRST_VERSION,
   type Ladder,
@@ -53,26 +51,8 @@ export function upgradeSettingsBlob(raw: unknown, ladder: Ladder = LADDER): unkn
   return dueMigrations(from, current, ladder).reduce((blob, step) => step.up(blob), raw);
 }
 
-/** Best-effort: a failure is logged and startup continues. The object always lands in the SYNC
- *  area next to the flat keys, which may have synced from a device still on a fork build while
- *  this one keeps its settings in local storage.
- *
- *    set() fails               -> flat keys untouched, converted again next start
- *    set() ok, remove() fails  -> the object stands; the next start sees `settings` and skips */
+/** Best-effort: a failed step is logged and startup continues. */
 export async function runStartupMigrations(): Promise<void> {
-  try {
-    await enqueueWrite(async () => {
-      const raw = await browser.storage.sync.get(null);
-      if (raw.settings !== undefined || !hasFlatKeys(raw)) return;
-      await browser.storage.sync.set({
-        settings: salvageSettings(flatKeysToSettingsObject.up(raw)),
-      });
-      await browser.storage.sync.remove([...FLAT_KEYS]);
-      logInfo("Converted fork settings to the settings object");
-    });
-  } catch (error) {
-    logError("Converting fork settings failed; keeping the flat keys intact", error);
-  }
   for (const step of MIGRATIONS) {
     const { atStartup } = step;
     if (!atStartup) continue;

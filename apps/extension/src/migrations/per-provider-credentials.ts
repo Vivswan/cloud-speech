@@ -5,7 +5,8 @@ import type { SettingsMigration } from "./ladder";
 import { peekSchemaVersion } from "./version";
 
 // ---------------------------------------------------------------------------
-// Schema v1 -> v2, the v2 shapes frozen here for a later step to upgrade further.
+// Schema v1 -> v2. Both shapes are frozen here: v1 as this step reads it, v2 for
+// a later step to upgrade further.
 // Presence-preserving: a key absent from the v1 blob stays absent, so an import
 // merge never clobbers a field the file never carried.
 //
@@ -22,6 +23,32 @@ type V1ProviderId = (typeof V1_PROVIDER_IDS)[number];
 
 /** v1 defaulted `model`, so a blob without the key meant this value, not a corruption. */
 const V1_DEFAULT_MODEL = "neural";
+
+interface SelectedVoiceV1 {
+  providerId: ProviderId;
+  voiceId: string;
+}
+
+/** The v1 shape this step reads, frozen. */
+export interface SettingsV1 {
+  schemaVersion: 1;
+  credentials: Partial<Record<ProviderId, Record<string, string>>>;
+  credentialsValid: Partial<Record<ProviderId, boolean>>;
+  enabledProviders: Partial<Record<ProviderId, boolean>>;
+  selectedVoice: SelectedVoiceV1 | null;
+  voicesByLanguage: Record<string, SelectedVoiceV1>;
+  favorites: string[];
+  model: string;
+  style?: string;
+  speed: number;
+  pitch: number;
+  volumeGainDb: number;
+  readAloudEncoding: string;
+  downloadEncoding: string;
+  language: string;
+  theme: "light" | "dark" | "system";
+  uiLanguage: string;
+}
 
 /** Everything but the flags is the v1 value as stored: the v2 schema, not this step, decides what is valid. */
 interface ProviderPrefsV2 {
