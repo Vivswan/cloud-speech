@@ -55,5 +55,5 @@ Cloud Speech: Turn highlighted text into natural speech with Amazon Polly, Azure
 
 ### Releases
 
-- `always-bump-patch`: every release is a patch; a `Release-As: X.Y.Z` footer is the only way to move minor or major (`release-please-config.json`).
+- Standard release-please bumps: `fix` moves patch, `feat` moves minor, a breaking change moves major; a `Release-As: X.Y.Z` footer overrides (`release-please-config.json`).
 - Store publishing is the repo-owned `.github/workflows/update-release.yml`.
