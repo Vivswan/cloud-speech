@@ -1,4 +1,5 @@
-import { concatBytes, mapWithConcurrency } from "@/lib/audio/tts";
+import { concatUint8Arrays } from "uint8array-extras";
+import { mapWithConcurrency } from "@/lib/audio/tts";
 import { audioBytes } from "@/lib/messaging/provider-http";
 import { chunkText, isSSML, stripSsmlTags } from "@/lib/text/text";
 import {
@@ -107,7 +108,7 @@ export async function synthesizeOpenAiSpeech(
   );
 
   return {
-    bytes: concatBytes(byteChunks),
+    bytes: concatUint8Arrays(byteChunks),
     mimeType: format.mimeType,
     extension: format.extension,
   };
