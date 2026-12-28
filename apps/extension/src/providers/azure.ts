@@ -1,6 +1,7 @@
 import { PROVIDER_COLORS } from "@cloud-speech/constants";
+import { concatUint8Arrays } from "uint8array-extras";
 import { z } from "zod";
-import { concatBytes, mapWithConcurrency } from "@/lib/audio/tts";
+import { mapWithConcurrency } from "@/lib/audio/tts";
 import { audioBytes, ProviderHttpError, providerHttpError } from "@/lib/messaging/provider-http";
 import {
   chunkText,
@@ -236,7 +237,7 @@ export const azure: TtsProvider = {
     );
 
     return {
-      bytes: concatBytes(byteChunks),
+      bytes: concatUint8Arrays(byteChunks),
       mimeType: format.mimeType,
       extension: format.extension,
     };

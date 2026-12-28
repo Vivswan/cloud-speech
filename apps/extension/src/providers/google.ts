@@ -1,7 +1,7 @@
 import { PROVIDER_COLORS } from "@cloud-speech/constants";
-import { base64ToUint8Array } from "uint8array-extras";
+import { base64ToUint8Array, concatUint8Arrays } from "uint8array-extras";
 import { z } from "zod";
-import { concatBytes, mapWithConcurrency } from "@/lib/audio/tts";
+import { mapWithConcurrency } from "@/lib/audio/tts";
 import {
   NO_AUDIO_DETAIL,
   ProviderHttpError,
@@ -197,7 +197,7 @@ export const google: TtsProvider = {
     );
 
     return {
-      bytes: concatBytes(byteChunks),
+      bytes: concatUint8Arrays(byteChunks),
       mimeType: format.mimeType,
       extension: format.extension,
     };

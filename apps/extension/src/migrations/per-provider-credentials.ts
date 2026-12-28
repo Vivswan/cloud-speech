@@ -4,17 +4,15 @@ import type { ProviderId } from "@/providers/types";
 import type { SettingsMigration } from "./ladder";
 import { peekSchemaVersion } from "./version";
 
-// ---------------------------------------------------------------------------
-// Schema v1 -> v2. Both shapes are frozen here: v1 as this step reads it, v2 for
-// a later step to upgrade further.
-// Presence-preserving: a key absent from the v1 blob stays absent, so an import
-// merge never clobbers a field the file never carried.
+// Schema v1 -> v2. Both shapes are frozen here: v1 as this step reads it, v2 for a later step to
+// upgrade further.
+// Presence-preserving per top-level setting and provider entry: one absent from the v1 blob stays
+// absent, and an import merge replaces a supplied entry whole.
 //
-//   selectedVoice + model + style                      -> one `selection` value
-//   credentials / credentialsValid / enabledProviders  -> one `perProvider` entry per provider
+//   selectedVoice + model + style                      -> one `selection` value (a missing model is the v1 default)
+//   credentials / credentialsValid / enabledProviders  -> one `perProvider` entry per provider (a missing flag is false)
 //   readAloudEncoding / downloadEncoding               -> the selected voice's provider, the only one they were used with
-//   flat `provider:voice:model` issue keys (local)     -> nested record with the error text as leaf; the current reader decodes that leaf as no issue
-// ---------------------------------------------------------------------------
+//   flat `provider:voice:model` issue keys (local)     -> nested record with the error text as leaf, which the current reader decodes as no issue
 
 /** The provider roster as it stood at v1; a v1 blob can only name these. */
 const V1_PROVIDER_IDS = ["polly", "azure", "google", "openai", "custom"] as const;
