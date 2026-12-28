@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.3](https://github.com/Vivswan/cloud-speech/compare/v2.0.2...v2.0.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **extension:** play reads longer than 64 KB of audio on Chrome ([#461](https://github.com/Vivswan/cloud-speech/issues/461)) ([695ed4a](https://github.com/Vivswan/cloud-speech/commit/695ed4ae2ede79f8c69c22ff969e4d17848e3e8a))
+
 ## [2.0.2](https://github.com/Vivswan/cloud-speech/compare/v2.0.1...v2.0.2) (2026-12-04)
 
 
