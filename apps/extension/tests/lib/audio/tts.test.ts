@@ -11,20 +11,18 @@ describe("concatBytes", () => {
 });
 
 describe("bytesToDataUri", () => {
-  it("produces a valid data URI", () => {
-    const uri = bytesToDataUri(new Uint8Array([72, 105]), "mp3");
-    expect(uri).toBe(`data:audio/mp3;base64,${btoa("Hi")}`);
-  });
+  // uint8array-extras spread 65,535 bytes into one String.fromCodePoint call, which overflowed the
+  // stack of 64-bit Chrome's extension service worker on every read past 64 KB of audio.
+  it.each([
+    ["two bytes", 2],
+    ["more bytes than the call that overflowed the service worker", 200_003],
+    ["a long article's audio", 5 * 1024 * 1024 + 1],
+  ])("encodes %s byte for byte", (_, length) => {
+    const bytes = Uint8Array.from({ length }, (_, i) => (i * 7919) % 256);
 
-  it("handles large buffers without a stack overflow", () => {
-    // 5 MB: spreading this into String.fromCharCode at once would blow the stack.
-    const big = new Uint8Array(5 * 1024 * 1024).fill(65);
-    const uri = bytesToDataUri(big, "mp3");
-    expect(uri.startsWith("data:audio/mp3;base64,")).toBe(true);
-    const decoded = atob(uri.slice("data:audio/mp3;base64,".length));
-    expect(decoded.length).toBe(big.length);
-    expect(decoded.charCodeAt(0)).toBe(65);
-    expect(decoded.charCodeAt(decoded.length - 1)).toBe(65);
+    expect(bytesToDataUri(bytes, "mp3")).toBe(
+      `data:audio/mp3;base64,${Buffer.from(bytes).toString("base64")}`,
+    );
   });
 });
 

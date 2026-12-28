@@ -3,6 +3,7 @@ import type { Playback } from "../../src/lib/audio/playback";
 import type { RouteId } from "../../src/lib/messaging/protocol";
 import { textDigest } from "../../src/lib/text/digest";
 import { previewStaysPressedFor, stopSettlesIdleWithinASecond } from "./assertions";
+import { silentMp3 } from "./fake-provider/mp3";
 import {
   inputsSince,
   pendingSpeech,
@@ -77,6 +78,8 @@ type Scenario = <P extends Popup>(driver: ScenarioDriver<P>) => Promise<void>;
 const scenarios = {
   "a read goes synthesizing, then playing, and the position advances": async (driver) => {
     const { server, openPopup, textareaValue, clickPlay, playback, playButtonTitle } = driver;
+    // The reply crosses the 65,535-byte block that once overflowed Chrome's service worker (lib/audio/tts.ts).
+    expect(silentMp3(server.audioSeconds).byteLength).toBeGreaterThan(65_535);
     const marker = server.mark();
     const popup = await openPopup();
     await expect.poll(() => textareaValue(popup)).toBe(SANDBOX_TEXT);

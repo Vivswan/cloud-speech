@@ -49,7 +49,7 @@ export interface FakeSpeechServer {
 }
 
 const VOICES = ["alpha", "beta"];
-export const DEFAULT_AUDIO_SECONDS = 12;
+export const DEFAULT_AUDIO_SECONDS = 20;
 
 /** What the routes read and record; the returned server's setters and hold/release write it. */
 interface ServerState {
