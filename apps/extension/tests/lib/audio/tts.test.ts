@@ -1,14 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { bytesToDataUri, concatBytes, mapWithConcurrency } from "@/lib/audio/tts";
+import { bytesToDataUri, mapWithConcurrency } from "@/lib/audio/tts";
 import { ProviderHttpError } from "@/lib/messaging/provider-http";
 import { SlotAbortError } from "@/lib/messaging/slot";
-
-describe("concatBytes", () => {
-  it("concatenates chunks in order", () => {
-    const result = concatBytes([new Uint8Array([1, 2]), new Uint8Array([]), new Uint8Array([3])]);
-    expect([...result]).toEqual([1, 2, 3]);
-  });
-});
 
 describe("bytesToDataUri", () => {
   // uint8array-extras spread 65,535 bytes into one String.fromCodePoint call, which overflowed the

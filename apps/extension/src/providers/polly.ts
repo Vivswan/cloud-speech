@@ -9,7 +9,8 @@ import {
   type VoiceId,
 } from "@aws-sdk/client-polly";
 import { PROVIDER_COLORS } from "@cloud-speech/constants";
-import { concatBytes, mapWithConcurrency } from "@/lib/audio/tts";
+import { concatUint8Arrays } from "uint8array-extras";
+import { mapWithConcurrency } from "@/lib/audio/tts";
 import {
   failureKindForStatus,
   NO_AUDIO_DETAIL,
@@ -272,7 +273,7 @@ export const polly: TtsProvider = {
         this,
       );
       return {
-        bytes: concatBytes(byteChunks),
+        bytes: concatUint8Arrays(byteChunks),
         mimeType: format.mimeType,
         extension: format.extension,
       };
