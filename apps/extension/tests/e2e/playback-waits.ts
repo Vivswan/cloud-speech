@@ -45,6 +45,7 @@ export function playingWithSound(read: () => Promise<Playback>): Promise<Playbac
 export async function historyReaches(
   read: () => Promise<{ playbackHistory: PlaybackEntry[] }>,
   where: (entry: PlaybackEntry) => boolean,
+  options: { timeout?: number } = {},
 ): Promise<PlaybackEntry[]> {
   let snapshot: PlaybackEntry[] = [];
   await expect
@@ -53,7 +54,11 @@ export async function historyReaches(
         snapshot = (await read()).playbackHistory;
         return snapshot.some(where);
       },
-      { message: "popup playback history reaches the expected entry", intervals: [100] },
+      {
+        message: "popup playback history reaches the expected entry",
+        timeout: options.timeout,
+        intervals: [100],
+      },
     )
     .toBe(true);
   return snapshot;

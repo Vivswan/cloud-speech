@@ -201,6 +201,8 @@ function mainHandlers(channel: MainChannel): MainHandlers {
           play: { resolve, reject },
           startAt: startAt ?? null,
         });
+        // A play's first tick is its own: the previous read's last tick must not hold it back.
+        channel.lastProgressAt = 0;
 
         element.src = audioUri;
         element.playbackRate = rate || 1;
@@ -245,6 +247,8 @@ function mainHandlers(channel: MainChannel): MainHandlers {
           transition(channel, { ...state, epoch: payload.epoch });
           break;
       }
+      // The resumed play's first tick, likewise.
+      channel.lastProgressAt = 0;
       await element.play();
       return "Resumed";
     },

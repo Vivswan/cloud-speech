@@ -275,6 +275,53 @@ describe("audio-session", () => {
     }
   });
 
+  // The throttle is the channel's: without the reset, a read or resume started within a second of the previous
+  // tick had its first position swallowed, and the popup's slider stood still for up to a second.
+  it.each([
+    {
+      restart: "a new play",
+      go: async (handlers: ReturnType<typeof createSession>["handlers"], main: FakeAudio) => {
+        await handlers.stop?.();
+        void handlers.play?.({ audioUri: "data:audio/ogg;base64,BBBB", rate: 1, epoch: 8 });
+        main.duration = 10;
+        main.onloadedmetadata?.();
+      },
+      first: { epoch: 8, currentTime: 0.1 },
+    },
+    {
+      // The transport resumes a paused read under its own epoch, from where it stood.
+      restart: "a resume",
+      go: async (handlers: ReturnType<typeof createSession>["handlers"]) => {
+        await handlers.pause?.();
+        await handlers.resume?.({ epoch: 7 });
+      },
+      first: { epoch: 7, currentTime: 3.1 },
+    },
+  ])(
+    "$restart within a second of the last tick reports its first position at once",
+    async ({ go, first }) => {
+      vi.useFakeTimers();
+      try {
+        const { handlers, listeners, main } = createSession();
+        void handlers.play?.({ audioUri: "data:audio/ogg;base64,AAAA", rate: 1, epoch: 7 });
+        main.duration = 10;
+        main.onloadedmetadata?.();
+        main.currentTime = 3;
+        main.ontimeupdate?.();
+        expect(listeners.audioProgress).toHaveBeenCalledTimes(1);
+
+        vi.advanceTimersByTime(200);
+        await go(handlers, main);
+        main.currentTime = first.currentTime;
+        main.ontimeupdate?.();
+        expect(listeners.audioProgress).toHaveBeenCalledTimes(2);
+        expect(listeners.audioProgress).toHaveBeenLastCalledWith({ ...first, duration: 10 });
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
   it("resume adopts the replay's epoch for subsequent events", async () => {
     const { handlers, listeners, main } = createSession();
     void handlers.play?.({ audioUri: "data:audio/ogg;base64,AAAA", rate: 1, epoch: 7 });

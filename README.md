@@ -39,7 +39,7 @@ bun run test           # every workspace with a test script: the extension's vit
 bun run test:coverage  # vitest with coverage thresholds
 bun run lint:firefox   # Mozilla's addons-linter on the Firefox build
 bun run verify:zips    # manifest smoke on the emitted store zips
-bun run test:e2e       # Playwright popup smoke against the built extension (one-time: bunx playwright install chromium)
+bun run test:e2e       # Playwright popup smoke against the built extension (one-time: bunx playwright install chromium); writes the read-aloud timings to apps/extension/.output/read-timing.md
 bun run test:e2e:firefox  # the same smoke in a stock Firefox through Selenium (needs a Firefox on PATH)
 ```
 
