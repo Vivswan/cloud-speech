@@ -202,6 +202,7 @@ for (const scenario of SCENARIOS) {
     // Every reply carries one full request's worth of speech, at the provider's budget for a long text.
     const chunk = Math.min(textOf(scenario, 1).length, REQUEST_BUDGET);
     server.audioSeconds = Math.ceil(chunk / CHARS_PER_SECOND);
+    const replyBytes = silentMp3(server.audioSeconds).byteLength;
 
     const runs: ReadSpans[] = [];
     let requests = 0;
@@ -215,7 +216,7 @@ for (const scenario of SCENARIOS) {
       label: scenario.label,
       chars: textOf(scenario, 1).length,
       requests,
-      audioBytes: requests * silentMp3(server.audioSeconds).byteLength,
+      audioBytes: requests * replyBytes,
       heldMs: scenario.heldMs,
       runs,
     });

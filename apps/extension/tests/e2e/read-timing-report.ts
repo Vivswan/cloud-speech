@@ -3,6 +3,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { markdownTable } from "markdown-table";
 import prettyBytes from "pretty-bytes";
+import { median } from "simple-statistics";
 
 // The stages of one read as the suite observes them from outside the extension, and the Markdown that
 // checks.yml puts in the step summary and the sticky PR comment. Every stamp is wall-clock milliseconds on one
@@ -90,16 +91,6 @@ export function spansOf(t: ReadTimeline): ReadSpans {
     player: t.playerAt - t.playingAt,
     total: t.playerAt - t.sentAt,
   };
-}
-
-/** The middle value of `values`, or the mean of the two middle ones for an even count. */
-function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  const upper = sorted[middle];
-  const lower = sorted[middle - 1];
-  if (upper === undefined) throw new Error("median of nothing");
-  return sorted.length % 2 === 1 || lower === undefined ? upper : (lower + upper) / 2;
 }
 
 function count(n: number, noun: string): string {

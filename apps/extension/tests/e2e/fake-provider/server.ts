@@ -36,7 +36,7 @@ export interface FakeSpeechServer {
   /** `http://127.0.0.1:<port>`; the provider expects it with `/v1` appended, and `/page` serves a plain HTML page. */
   readonly origin: string;
 
-  /** Seconds of audio in every successful speech reply. */
+  /** Seconds of audio in every successful speech reply; setting it encodes that length once, so no reply pays the encoder. */
   audioSeconds: number;
 
   holdReplies(): void;
@@ -203,6 +203,7 @@ export async function startFakeSpeechServer(port = 0): Promise<FakeSpeechServer>
   // Rejects on a bind failure, which a bare listen callback would leave as an unhandled 'error' event.
   await once(server.listen(port, "127.0.0.1"), "listening");
   const { port: bound } = server.address() as AddressInfo;
+  silentMp3(state.audioSeconds);
 
   return {
     origin: `http://127.0.0.1:${bound}`,
@@ -211,6 +212,7 @@ export async function startFakeSpeechServer(port = 0): Promise<FakeSpeechServer>
     },
     set audioSeconds(value: number) {
       state.audioSeconds = value;
+      silentMp3(value);
     },
     holdReplies() {
       if (state.gate) return;
