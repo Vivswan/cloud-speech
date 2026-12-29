@@ -108,17 +108,27 @@ jobs:
         run: bun run test:e2e
 
       # The read-aloud timings the suite measured (tests/e2e/read-timing.spec.ts): the step summary on every event, and
-      # on a pull request the one sticky comment this workflow keeps (the fleet's docs/fleet-guidelines.md). A fork's
-      # pull request gets a read-only token, so the comment step skips there.
+      # on a pull request the one sticky comment this workflow keeps (the fleet's docs/fleet-guidelines.md). On
+      # !cancelled(), so a report written before a red step still reaches both, and a run that wrote none drops the
+      # previous head's comment instead of leaving it. A fork's pull request gets a read-only token, so the comment
+      # steps skip there.
       - name: Put the read-aloud timings in the step summary
+        if: ${{ !cancelled() && hashFiles('apps/extension/.output/read-timing.md') != '' }}
         run: cat apps/extension/.output/read-timing.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Post the read-aloud timings as a sticky PR comment
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        if: ${{ !cancelled() && hashFiles('apps/extension/.output/read-timing.md') != '' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
         uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
         with:
           header: cloud-speech/checks
           path: apps/extension/.output/read-timing.md
+
+      - name: Remove a stale read-aloud timing comment
+        if: ${{ !cancelled() && hashFiles('apps/extension/.output/read-timing.md') == '' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+        with:
+          header: cloud-speech/checks
+          delete: true
 
   e2e-firefox:
     name: e2e smoke (Firefox event page)
