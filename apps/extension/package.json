@@ -74,6 +74,8 @@
     "escape-string-regexp": "^5.0.0",
     "fast-check": "^4.11.0",
     "happy-dom": "^21.0.4",
+    "markdown-table": "^3.1.0",
+    "pretty-bytes": "^7.2.0",
     "selenium-webdriver": "^4.54.0",
     "sharp": "^0.35.5",
     "tailwindcss": "~4.3.3",

@@ -1,9 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
-import type { RouteId } from "../../src/lib/messaging/protocol";
 import type { Settings } from "../../src/lib/settings/storage";
-import { providerStatus, voicePicker } from "./assertions";
+import { voicePicker } from "./assertions";
+import { connectFakeServer } from "./fake-provider/connect";
 import { type FakeSpeechServer, startFakeSpeechServer } from "./fake-provider/server";
-import { background, type ExtensionSession, launchExtension } from "./fixtures";
+import { background, type ExtensionSession, launchExtension, request } from "./fixtures";
 
 // The selected voice's provider fails its fetch with nothing of it cached, as every fetch after a browser restart faces (the
 // session cache starts empty). The selection must wait for the provider, not move to a voice another provider offers.
@@ -50,18 +50,12 @@ declare const chrome: {
     };
     session: { remove(key: string): Promise<void> };
   };
-  runtime: { sendMessage(message: unknown): Promise<unknown> };
 };
 
 async function settings(): Promise<Settings> {
   const worker = await background(extension);
   const stored = await worker.evaluate(() => chrome.storage.sync.get("settings"));
   return stored.settings as Settings;
-}
-
-/** Awaited to its reply: the one barrier that says the handler has finished. */
-function request(page: Page, id: RouteId<"background">): Promise<unknown> {
-  return page.evaluate((id) => chrome.runtime.sendMessage({ to: "background", id }), id);
 }
 
 /** The selected voice's name (its id stands in while its provider is unreachable), or the placeholder with nothing selected. */
@@ -71,13 +65,7 @@ function pickerTrigger(page: Page) {
 
 test("Save & test connects the fake server and the second voice is picked by hand", async () => {
   const page = await extension.openPopup();
-  await page.getByRole("link", { name: "Settings" }).click();
-  const row = page.getByTestId("provider-custom");
-  await row.getByText("OpenAI-compatible", { exact: true }).click();
-  await row.getByLabel("Server URL").fill(`${listening().origin}/v1`);
-  await row.getByLabel("API key (optional)").fill(KEY);
-  await row.getByRole("button", { name: "Save & test" }).click();
-  await expect(providerStatus(row, "Connected")).toBeVisible();
+  await connectFakeServer(page, listening(), KEY);
 
   await page.getByRole("link", { name: "Preferences" }).click();
   await voicePicker(page, "alpha").click();
@@ -108,7 +96,7 @@ test("the selected provider failing with nothing cached keeps the selection", as
   await worker.evaluate(() => chrome.storage.session.remove("voices"));
 
   const page = await extension.openPopup();
-  const reply = await request(page, "fetchVoices");
+  const { reply } = await request(page, "fetchVoices");
   // The control: the fetch did bring voices in, so a fallback had candidates.
   expect(reply).toEqual({ ok: true, value: expect.any(Number) });
   expect((reply as { value: number }).value).toBeGreaterThan(0);

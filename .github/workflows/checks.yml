@@ -2,12 +2,15 @@
 # all-green gate, so every job here must pass; only repository-specific checks belong here (typography, yamllint,
 # actionlint, spell check, and CodeQL run in the fleet CI).
 #   secrets      -> none reach these jobs
-#   permissions  -> capped at the caller's contents: read
+#   permissions  -> contents: read for every job; e2e-smoke raises pull-requests: write for its one sticky comment
 
 name: Checks
 
 on:
   workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
   check:
@@ -71,6 +74,10 @@ jobs:
     name: e2e smoke (loaded extension)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      # Only for the sticky comment.
+      pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -99,6 +106,19 @@ jobs:
 
       - name: Run extension UI smoke
         run: bun run test:e2e
+
+      # The read-aloud timings the suite measured (tests/e2e/read-timing.spec.ts): the step summary on every event, and
+      # on a pull request the one sticky comment this workflow keeps (the fleet's docs/fleet-guidelines.md). A fork's
+      # pull request gets a read-only token, so the comment step skips there.
+      - name: Put the read-aloud timings in the step summary
+        run: cat apps/extension/.output/read-timing.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Post the read-aloud timings as a sticky PR comment
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: marocchino/sticky-pull-request-comment@5770ad5eb8f42dd2c4f34da00c94c5381e49af88 # v3.0.5
+        with:
+          header: cloud-speech/checks
+          path: apps/extension/.output/read-timing.md
 
   e2e-firefox:
     name: e2e smoke (Firefox event page)

@@ -1,15 +1,21 @@
 import { expect, type Page, test } from "@playwright/test";
-import type { RouteId } from "../../src/lib/messaging/protocol";
 import type { Settings } from "../../src/lib/settings/storage";
 import { textDigest } from "../../src/lib/text/digest";
-import { providerPanel, providerStatus, resumeContinuesFrom, voicePicker } from "./assertions";
+import { providerPanel, resumeContinuesFrom, voicePicker } from "./assertions";
+import { connectFakeServer, openCustomProviderRow } from "./fake-provider/connect";
 import { speechSince, targetsSince } from "./fake-provider/requests";
 import {
   DEFAULT_AUDIO_SECONDS,
   type FakeSpeechServer,
   startFakeSpeechServer,
 } from "./fake-provider/server";
-import { background, type ExtensionSession, launchExtension, readPlayback } from "./fixtures";
+import {
+  background,
+  type ExtensionSession,
+  launchExtension,
+  readPlayback,
+  request,
+} from "./fixtures";
 import {
   installPopupRecorder,
   type PopupObservations,
@@ -68,7 +74,6 @@ declare const chrome: {
       };
     };
   };
-  runtime: { sendMessage(message: unknown): Promise<unknown> };
 };
 
 /** The background's playback snapshot, read fresh each call; the waits and shared scenarios poll it. */
@@ -78,23 +83,6 @@ async function settings(): Promise<Settings> {
   const worker = await background(extension);
   const stored = await worker.evaluate(() => chrome.storage.sync.get("settings"));
   return stored.settings as Settings;
-}
-
-/** The popup has no control for a second read or a stop, so those go as the route a control would send; the reply
- *  is the one barrier that says the handler has finished. `sentAt` is the page's clock, comparable with its other stamps. */
-function request(
-  page: Page,
-  id: RouteId<"background">,
-  payload?: unknown,
-): Promise<{ sentAt: number; reply: unknown }> {
-  return page.evaluate(
-    async ([id, payload]) => {
-      const sentAt = Date.now();
-      const reply = await chrome.runtime.sendMessage({ to: "background", id, payload });
-      return { sentAt, reply };
-    },
-    [id, payload] as const,
-  );
 }
 
 // --- Popup ------------------------------------------------------------------------
@@ -117,12 +105,6 @@ function observations(page: Page): Promise<PopupObservations> {
 
 async function errorBannerSeen(page: Page): Promise<boolean> {
   return (await observations(page)).errorBannerSeen;
-}
-
-async function openCustomProviderRow(page: Page) {
-  const row = page.getByTestId("provider-custom");
-  await row.getByText("OpenAI-compatible", { exact: true }).click();
-  return row;
 }
 
 function playButton(page: Page) {
@@ -155,15 +137,9 @@ const driver = (): ScenarioDriver<Page> => ({
 
 test("Save & test connects the fake server and a voice can be picked", async () => {
   const marker = server.mark();
-  const page = await openPopup("Settings");
-  const row = await openCustomProviderRow(page);
-  await row.getByLabel("Server URL").fill(`${server.origin}/v1`);
-  await row.getByLabel("API key (optional)").fill(API_KEY);
-  await row.getByRole("button", { name: "Save & test" }).click();
-
-  await expect(providerStatus(row, "Connected")).toBeVisible();
+  const page = await openPopup();
+  const row = await connectFakeServer(page, server, API_KEY);
   await expect(row.getByText("2 voices")).toBeVisible();
-  await expect(providerPanel(row).getByText("All 1 engines work with your key")).toBeVisible();
 
   // Discovery, the validation probe, then the availability scan; both
   // synthesize with the first discovered voice.
