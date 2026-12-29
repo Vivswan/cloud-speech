@@ -25,6 +25,7 @@ const SPAN_COLUMNS: Record<keyof ReadSpans, string> = {
   total: "Total",
 };
 
+/** The span keys, in the columns' order. */
 const SPANS = Object.keys(SPAN_COLUMNS) as (keyof ReadSpans)[];
 
 /** The stamps of one read, in the order they happen. */
@@ -155,7 +156,7 @@ Chromium with the built extension and a loopback provider that answers at once. 
 
 ${renderTable(medianRows(scenarios), 2)}
 
-- **Startup**: the message until the background claims the read. Chrome stops an idle background after about 30 s; the next read first starts it and fetches every configured provider's voice list, a network round trip for the providers that serve it remotely.
+- **Startup**: the message until the background claims the read. Chrome stops an idle background after about 30 s, and the next read first starts it and fetches every configured provider's voice list, a network round trip for a remote list.
 - **Before synthesis**: the claim until the first synthesis request reaches the provider: settings, sanitizing, sentence splitting, and after a stop the offscreen document, created anew.
 - **Provider**: the first synthesis request's arrival until the last reply has left: the provider's work and network, plus the extension's turnaround between its request rounds. The held row shows a known delay landing here.
 - **After synthesis**: the last reply until the playback document turns playing: the audio received, joined, encoded as a data URI, and stored.
