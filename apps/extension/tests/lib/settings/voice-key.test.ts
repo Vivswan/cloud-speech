@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { parseVoiceKey, voiceKey } from "@/lib/settings/voice-key";
 import { type NormalizedVoice, PROVIDER_IDS } from "@/providers/types";
@@ -19,14 +19,14 @@ describe("voice composite keys", () => {
     expect(parseVoiceKey(key)).toEqual({ providerId: "azure", voiceId: "en-US-JennyNeural" });
   });
 
-  it("parseVoiceKey inverts voiceKey for every provider and any non-empty voice id", () => {
+  it("parseVoiceKey inverts voiceKey for every provider and any non-empty voice id", async () => {
     // Ids with colons (Google project-scoped ids) are generated on purpose,
     // not left to chance.
     const voiceId = fc.oneof(
       fc.string({ unit: "grapheme", minLength: 1 }),
       fc.tuple(fc.string(), fc.string()).map(([head, tail]) => `${head}:${tail}`),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...PROVIDER_IDS), voiceId, (providerId, id) => {
         expect(parseVoiceKey(voiceKey({ ...voice, providerId, id }))).toEqual({
           providerId,

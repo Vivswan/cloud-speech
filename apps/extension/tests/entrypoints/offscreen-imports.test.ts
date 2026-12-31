@@ -1,58 +1,92 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import ts from "typescript";
-import { describe, expect, it } from "vitest";
+import {
+  type ExportDeclaration,
+  type ImportDeclaration,
+  isExportDeclaration,
+  isImportDeclaration,
+  isNamespaceExport,
+  isNamespaceImport,
+  isStringLiteral,
+  type Statement,
+  SyntaxKind,
+} from "typescript/ast";
+import { API } from "typescript/sync";
+import { afterAll, describe, expect, it } from "vitest";
 
 // Chrome's offscreen document may use only the runtime API: a module that defines a storage item runs `browser.storage`
 // reads at import time and fails there. The document's import graph is walked statically so the class is caught at the
 // source, whatever module gets added to the chain next.
 
+/** The source root `@/` specifiers resolve against. */
 const SRC = resolve(__dirname, "../../src");
 
-/** The path a specifier names before the extension is probed; a bare package specifier names none. */
-function importBase(from: string, specifier: string): string | null {
-  if (specifier.startsWith("@/")) return resolve(SRC, specifier.slice(2));
-  if (specifier.startsWith(".")) return resolve(dirname(from), specifier);
-  return null;
-}
+/** One native TypeScript process parses every module the walk reads; the suite closes it. */
+const typescript = new API();
 
+/** Resolves specifiers the way the extension's tsconfig does: `@/` paths, index modules, extensions. */
+const resolver = typescript.createModuleResolver(
+  typescript.parseConfigFile(resolve(__dirname, "../../tsconfig.json")).options,
+);
+
+type ModuleLink = ImportDeclaration | ExportDeclaration;
+
+/** What a statement loads at run time: the specifier, and the loaded module's export names it binds. */
+type ModuleLoad = { specifier: string; binds: string[] };
+
+/** The file a local specifier (`@/` or relative) loads; a bare package specifier is not followed. */
 function resolveImport(from: string, specifier: string): string | null {
-  const base = importBase(from, specifier);
-  if (base === null) return null;
-  for (const candidate of [base, `${base}.ts`, `${base}.tsx`, resolve(base, "index.ts")]) {
-    if (existsSync(candidate) && !candidate.endsWith(SRC)) return candidate;
-  }
-  throw new Error(`${from} imports ${specifier}, which does not resolve`);
+  if (!specifier.startsWith("@/") && !specifier.startsWith(".")) return null;
+  const resolved = resolver.resolveModuleName(specifier, dirname(from)).resolvedModule;
+  if (resolved === undefined)
+    throw new Error(`${from} imports ${specifier}, which does not resolve`);
+  return resolved.resolvedFileName;
 }
-
-type ModuleLink = ts.ImportDeclaration | ts.ExportDeclaration;
 
 /** The module a statement loads at run time, with the statement, or null. Under verbatimModuleSyntax only a
  *  statement-level `type` erases the whole load; a `type` on one specifier erases that binding and keeps the load. */
-function loadedLink(statement: ts.Statement): [ModuleLink, string] | null {
-  if (ts.isImportDeclaration(statement)) {
-    if (statement.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword) return null;
-    if (!ts.isStringLiteral(statement.moduleSpecifier)) return null;
+function loadedLink(statement: Statement): [ModuleLink, string] | null {
+  if (isImportDeclaration(statement)) {
+    if (statement.importClause?.phaseModifier === SyntaxKind.TypeKeyword) return null;
+    if (!isStringLiteral(statement.moduleSpecifier)) return null;
     return [statement, statement.moduleSpecifier.text];
   }
-  if (!ts.isExportDeclaration(statement) || statement.isTypeOnly) return null;
+  if (!isExportDeclaration(statement) || statement.isTypeOnly) return null;
   if (statement.moduleSpecifier === undefined) return null;
-  if (!ts.isStringLiteral(statement.moduleSpecifier)) return null;
+  if (!isStringLiteral(statement.moduleSpecifier)) return null;
   return [statement, statement.moduleSpecifier.text];
 }
 
-function moduleLinks(fileName: string, source: string): Array<[ModuleLink, string]> {
-  const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest);
-  const links: Array<[ModuleLink, string]> = [];
-  for (const statement of file.statements) {
-    const link = loadedLink(statement);
-    if (link !== null) links.push(link);
+/** The module's own export names (`{ a as b }` binds `a`), or `*` for a namespace. */
+function boundNames(link: ModuleLink): string[] {
+  if (isImportDeclaration(link)) {
+    const bindings = link.importClause?.namedBindings;
+    if (bindings === undefined) return [];
+    if (isNamespaceImport(bindings)) return ["*"];
+    return bindings.elements
+      .filter((element) => !element.isTypeOnly)
+      .map((element) => (element.propertyName ?? element.name).text);
   }
-  return links;
+  const clause = link.exportClause;
+  if (clause === undefined || isNamespaceExport(clause)) return ["*"];
+  return clause.elements
+    .filter((element) => !element.isTypeOnly)
+    .map((element) => (element.propertyName ?? element.name).text);
+}
+
+/** Read inside the source file's lease: the nodes are not handed out past it. */
+function moduleLoads(fileName: string, source: string): ModuleLoad[] {
+  using file = typescript.createSourceFile(fileName, source);
+  const loads: ModuleLoad[] = [];
+  for (const statement of file.sourceFile.statements) {
+    const link = loadedLink(statement);
+    if (link !== null) loads.push({ specifier: link[1], binds: boundNames(link[0]) });
+  }
+  return loads;
 }
 
 function loadedSpecifiers(fileName: string, source: string): string[] {
-  return moduleLinks(fileName, source).map(([, specifier]) => specifier);
+  return moduleLoads(fileName, source).map((load) => load.specifier);
 }
 
 function reachableFrom(entry: string): Set<string> {
@@ -70,30 +104,18 @@ function reachableFrom(entry: string): Set<string> {
   return seen;
 }
 
-/** The module's own export names (`{ a as b }` binds `a`), or `*` for a namespace. */
-function boundNames(link: ModuleLink): string[] {
-  if (ts.isImportDeclaration(link)) {
-    const bindings = link.importClause?.namedBindings;
-    if (bindings === undefined) return [];
-    if (ts.isNamespaceImport(bindings)) return ["*"];
-    return bindings.elements
-      .filter((element) => !element.isTypeOnly)
-      .map((element) => (element.propertyName ?? element.name).text);
-  }
-  const clause = link.exportClause;
-  if (clause === undefined || ts.isNamespaceExport(clause)) return ["*"];
-  return clause.elements
-    .filter((element) => !element.isTypeOnly)
-    .map((element) => (element.propertyName ?? element.name).text);
-}
-
 function touchesStorage(fileName: string, source: string): boolean {
-  return moduleLinks(fileName, source).some(
-    ([link, specifier]) =>
-      specifier === "#imports" &&
-      boundNames(link).some((name) => name === "storage" || name === "*"),
+  return moduleLoads(fileName, source).some(
+    (load) =>
+      load.specifier === "#imports" &&
+      load.binds.some((name) => name === "storage" || name === "*"),
   );
 }
+
+afterAll(() => {
+  resolver.dispose();
+  typescript.close();
+});
 
 describe("offscreen document imports", () => {
   it("reach no module that defines extension storage items", () => {

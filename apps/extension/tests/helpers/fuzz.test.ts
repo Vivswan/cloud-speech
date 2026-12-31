@@ -1,28 +1,17 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fuzzRuns } from "./fuzz";
-
-function inputsUnder(params: ReturnType<typeof fuzzRuns>): number[] {
-  const seen: number[] = [];
-  fc.assert(
-    fc.property(fc.integer(), (value) => {
-      seen.push(value);
-    }),
-    params,
-  );
-  return seen;
-}
 
 describe("fuzzRuns", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
 
-  it("without the variables, runs the suite's own count under a seed fast-check picks", () => {
+  it("without the variables, runs the suite's own count under a seed fast-check picks", async () => {
     vi.stubEnv("FUZZ_SEED", undefined);
     vi.stubEnv("FUZZ_ITERATIONS", undefined);
     expect(fuzzRuns(120)).toEqual({ numRuns: 120 });
-    expect(inputsUnder(fuzzRuns(7))).toHaveLength(7);
+    expect(await fc.sample(fc.integer(), fuzzRuns(7))).toHaveLength(7);
   });
 
   it("treats a blank variable as unset", () => {
@@ -31,45 +20,58 @@ describe("fuzzRuns", () => {
     expect(fuzzRuns(300)).toEqual({ numRuns: 300 });
   });
 
-  it("FUZZ_ITERATIONS replaces the count for every property", () => {
+  it("FUZZ_ITERATIONS replaces the count for every property", async () => {
     vi.stubEnv("FUZZ_ITERATIONS", "5");
-    expect(fuzzRuns(300)).toEqual({ numRuns: 5, includeErrorInReport: true });
-    expect(fuzzRuns(120)).toEqual({ numRuns: 5, includeErrorInReport: true });
-    expect(inputsUnder(fuzzRuns(300))).toHaveLength(5);
+    expect(fuzzRuns(300)).toEqual({
+      numRuns: 5,
+      noDefaultPlugins: true,
+      plugins: [expect.any(Function)],
+    });
+    expect(fuzzRuns(120)).toEqual({
+      numRuns: 5,
+      noDefaultPlugins: true,
+      plugins: [expect.any(Function)],
+    });
+    expect(await fc.sample(fc.integer(), fuzzRuns(300))).toHaveLength(5);
   });
 
-  it("FUZZ_SEED makes the same property see the same inputs on every run", () => {
+  it("FUZZ_SEED makes the same property see the same inputs on every run", async () => {
     vi.stubEnv("FUZZ_SEED", "123");
     vi.stubEnv("FUZZ_ITERATIONS", "20");
-    expect(fuzzRuns(300)).toEqual({ numRuns: 20, seed: 123, includeErrorInReport: true });
-    const first = inputsUnder(fuzzRuns(300));
+    expect(fuzzRuns(300)).toEqual({
+      numRuns: 20,
+      seed: 123,
+      noDefaultPlugins: true,
+      plugins: [expect.any(Function)],
+    });
+    const first = await fc.sample(fc.integer(), fuzzRuns(300));
     expect(first).toHaveLength(20);
-    expect(inputsUnder(fuzzRuns(300))).toEqual(first);
+    expect(await fc.sample(fc.integer(), fuzzRuns(300))).toEqual(first);
     vi.stubEnv("FUZZ_SEED", "124");
-    expect(inputsUnder(fuzzRuns(300))).not.toEqual(first);
+    expect(await fc.sample(fc.integer(), fuzzRuns(300))).not.toEqual(first);
   });
 
-  it("a failure under FUZZ_SEED reports that seed, the shrunk counterexample, and the assertion's text in the message", () => {
+  it("a failure under FUZZ_SEED reports that seed, the shrunk counterexample, and the assertion's text in the message", async () => {
     vi.stubEnv("FUZZ_SEED", "123");
     vi.stubEnv("FUZZ_ITERATIONS", "50");
-    expect(() =>
+    await expect(
       fc.assert(
         fc.property(fc.integer({ min: 0, max: 1000 }), (value) => {
           expect(value).toBeLessThan(500);
         }),
         fuzzRuns(300),
       ),
-    ).toThrow(
+    ).rejects.toThrow(
       /seed: 123[\s\S]*Counterexample: \[500\][\s\S]*Got AssertionError: expected 500 to be less than 500/,
     );
   });
 
-  it("without the variables, a failure keeps the assertion as the error's cause", () => {
+  it("without the variables, a failure keeps the assertion as the error's cause", async () => {
     vi.stubEnv("FUZZ_SEED", undefined);
     vi.stubEnv("FUZZ_ITERATIONS", undefined);
     let thrown: unknown;
     try {
-      fc.assert(
+      await fc.assert(
         fc.property(fc.integer({ min: 0, max: 1000 }), (value) => {
           expect(value).toBeLessThan(500);
         }),

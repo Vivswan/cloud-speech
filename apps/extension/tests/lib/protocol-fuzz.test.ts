@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { z } from "zod";
@@ -202,7 +202,7 @@ describe("createDispatcher under arbitrary wire input", () => {
   });
 
   it("an arbitrary value as the whole envelope never throws, is claimed only when addressed to a known route, and reaches a handler only parsed", async () => {
-    await fc.assert(fc.asyncProperty(target, wireValue, checkDispatch), fuzzRuns(300));
+    await fc.assert(fc.property(target, wireValue, checkDispatch), fuzzRuns(300));
   });
 
   it("a well-addressed envelope with an arbitrary payload: handler called with the parsed payload exactly when the schema admits it, failure reply otherwise", async () => {
@@ -216,7 +216,7 @@ describe("createDispatcher under arbitrary wire input", () => {
       ),
     );
     await fc.assert(
-      fc.asyncProperty(target, envelope, async (listenerTarget, raw) => {
+      fc.property(target, envelope, async (listenerTarget, raw) => {
         await checkDispatch(listenerTarget, raw);
       }),
       fuzzRuns(300),
@@ -243,7 +243,7 @@ describe("createDispatcher under arbitrary wire input", () => {
       }),
     );
     await fc.assert(
-      fc.asyncProperty(target, foreign, async (to, raw) => {
+      fc.property(target, foreign, async (to, raw) => {
         expect(await dispatchOnce(to, raw)).toEqual({
           claimed: undefined,
           reply: undefined,
@@ -322,7 +322,7 @@ describe("call under arbitrary replies", () => {
       routeOf(to).chain((id) => fc.tuple(fc.constant(to), fc.constant(id), replyFor(to, id))),
     );
     await fc.assert(
-      fc.asyncProperty(request, async ([to, id, replyValue]) => {
+      fc.property(request, async ([to, id, replyValue]) => {
         reply = replyValue;
         const route = (targets[to] as Record<string, { result: z.ZodType }>)[id];
         if (!route) throw new Error("unreachable: routeOf picked a table key");

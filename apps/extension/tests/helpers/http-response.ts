@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 // Arbitrary HTTP responses for the provider parsing properties, served through the plain object the providers
 // read (`ok`, `status`, `headers`, `text`, `json`, `arrayBuffer`) rather than a real Response: the Response

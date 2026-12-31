@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { parseImport } from "@/lib/settings/settings-transfer";
 import { type Settings, SettingsSchema } from "@/lib/settings/storage";
@@ -161,8 +161,8 @@ describe("every step is idempotent on its own output", () => {
     },
   );
 
-  it("holds for arbitrary v1 blobs, and the chain output strict-parses", () => {
-    fc.assert(
+  it("holds for arbitrary v1 blobs, and the chain output strict-parses", async () => {
+    await fc.assert(
       fc.property(settingsV1, (blob) => {
         for (const step of MIGRATIONS) {
           const once = step.up(blob);
