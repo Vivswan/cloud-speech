@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.4](https://github.com/Vivswan/cloud-speech/compare/v2.0.3...v2.0.4) (2026-12-31)
+
+
+### Bug Fixes
+
+* **extension:** report a read's first position at once, and time reads on CI ([#466](https://github.com/Vivswan/cloud-speech/issues/466)) ([1519c85](https://github.com/Vivswan/cloud-speech/commit/1519c859a928c5fac2afecaa13536300786b4ccb))
+
 ## [2.0.3](https://github.com/Vivswan/cloud-speech/compare/v2.0.2...v2.0.3) (2026-12-28)
 
 
