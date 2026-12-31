@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import {
   type ExportDeclaration,
@@ -18,29 +18,29 @@ import { afterAll, describe, expect, it } from "vitest";
 // reads at import time and fails there. The document's import graph is walked statically so the class is caught at the
 // source, whatever module gets added to the chain next.
 
+/** The source root `@/` specifiers resolve against. */
 const SRC = resolve(__dirname, "../../src");
 
 /** One native TypeScript process parses every module the walk reads; the suite closes it. */
 const typescript = new API();
 
-afterAll(() => typescript.close());
+/** Resolves specifiers the way the extension's tsconfig does: `@/` paths, index modules, extensions. */
+const resolver = typescript.createModuleResolver(
+  typescript.parseConfigFile(resolve(__dirname, "../../tsconfig.json")).options,
+);
 
 type ModuleLink = ImportDeclaration | ExportDeclaration;
 
-/** The path a specifier names before the extension is probed; a bare package specifier names none. */
-function importBase(from: string, specifier: string): string | null {
-  if (specifier.startsWith("@/")) return resolve(SRC, specifier.slice(2));
-  if (specifier.startsWith(".")) return resolve(dirname(from), specifier);
-  return null;
-}
+/** What a statement loads at run time: the specifier, and the loaded module's export names it binds. */
+type ModuleLoad = { specifier: string; binds: string[] };
 
+/** The file a local specifier (`@/` or relative) loads; a bare package specifier is not followed. */
 function resolveImport(from: string, specifier: string): string | null {
-  const base = importBase(from, specifier);
-  if (base === null) return null;
-  for (const candidate of [base, `${base}.ts`, `${base}.tsx`, resolve(base, "index.ts")]) {
-    if (existsSync(candidate) && !candidate.endsWith(SRC)) return candidate;
-  }
-  throw new Error(`${from} imports ${specifier}, which does not resolve`);
+  if (!specifier.startsWith("@/") && !specifier.startsWith(".")) return null;
+  const resolved = resolver.resolveModuleName(specifier, dirname(from)).resolvedModule;
+  if (resolved === undefined)
+    throw new Error(`${from} imports ${specifier}, which does not resolve`);
+  return resolved.resolvedFileName;
 }
 
 /** The module a statement loads at run time, with the statement, or null. Under verbatimModuleSyntax only a
@@ -55,39 +55,6 @@ function loadedLink(statement: Statement): [ModuleLink, string] | null {
   if (statement.moduleSpecifier === undefined) return null;
   if (!isStringLiteral(statement.moduleSpecifier)) return null;
   return [statement, statement.moduleSpecifier.text];
-}
-
-function moduleLinks(fileName: string, source: string): Array<[ModuleLink, string]> {
-  const file = typescript.createSourceFile(fileName, source);
-  try {
-    const links: Array<[ModuleLink, string]> = [];
-    for (const statement of file.sourceFile.statements) {
-      const link = loadedLink(statement);
-      if (link !== null) links.push(link);
-    }
-    return links;
-  } finally {
-    file.dispose();
-  }
-}
-
-function loadedSpecifiers(fileName: string, source: string): string[] {
-  return moduleLinks(fileName, source).map(([, specifier]) => specifier);
-}
-
-function reachableFrom(entry: string): Set<string> {
-  const seen = new Set<string>();
-  const queue = [entry];
-  while (queue.length > 0) {
-    const file = queue.pop();
-    if (file === undefined || seen.has(file)) continue;
-    seen.add(file);
-    for (const specifier of loadedSpecifiers(file, readFileSync(file, "utf8"))) {
-      const target = resolveImport(file, specifier);
-      if (target !== null) queue.push(target);
-    }
-  }
-  return seen;
 }
 
 /** The module's own export names (`{ a as b }` binds `a`), or `*` for a namespace. */
@@ -107,13 +74,48 @@ function boundNames(link: ModuleLink): string[] {
     .map((element) => (element.propertyName ?? element.name).text);
 }
 
+/** Read inside the source file's lease: the nodes are not handed out past it. */
+function moduleLoads(fileName: string, source: string): ModuleLoad[] {
+  using file = typescript.createSourceFile(fileName, source);
+  const loads: ModuleLoad[] = [];
+  for (const statement of file.sourceFile.statements) {
+    const link = loadedLink(statement);
+    if (link !== null) loads.push({ specifier: link[1], binds: boundNames(link[0]) });
+  }
+  return loads;
+}
+
+function loadedSpecifiers(fileName: string, source: string): string[] {
+  return moduleLoads(fileName, source).map((load) => load.specifier);
+}
+
+function reachableFrom(entry: string): Set<string> {
+  const seen = new Set<string>();
+  const queue = [entry];
+  while (queue.length > 0) {
+    const file = queue.pop();
+    if (file === undefined || seen.has(file)) continue;
+    seen.add(file);
+    for (const specifier of loadedSpecifiers(file, readFileSync(file, "utf8"))) {
+      const target = resolveImport(file, specifier);
+      if (target !== null) queue.push(target);
+    }
+  }
+  return seen;
+}
+
 function touchesStorage(fileName: string, source: string): boolean {
-  return moduleLinks(fileName, source).some(
-    ([link, specifier]) =>
-      specifier === "#imports" &&
-      boundNames(link).some((name) => name === "storage" || name === "*"),
+  return moduleLoads(fileName, source).some(
+    (load) =>
+      load.specifier === "#imports" &&
+      load.binds.some((name) => name === "storage" || name === "*"),
   );
 }
+
+afterAll(() => {
+  resolver.dispose();
+  typescript.close();
+});
 
 describe("offscreen document imports", () => {
   it("reach no module that defines extension storage items", () => {
