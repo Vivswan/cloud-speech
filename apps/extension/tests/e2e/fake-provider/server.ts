@@ -13,9 +13,7 @@ import { silentMp3 } from "./mp3";
 //   a held reply whose client has gone              -> never written
 
 type RequestOutcome =
-  | { status: "pending" }
-  | { status: "aborted" }
-  | { status: "completed"; completedAt: number };
+  { status: "pending" } | { status: "aborted" } | { status: "completed"; completedAt: number };
 
 /** A request the server saw, stamped on the server's clock when it was read (`receivedAt`) and when its reply had
  *  left for the socket (`completedAt`); the speech body fields are all empty on a voices request. */

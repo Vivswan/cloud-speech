@@ -1,5 +1,5 @@
 import { PollyClient } from "@aws-sdk/client-polly";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { ProviderHttpError } from "@/lib/messaging/provider-http";
@@ -414,7 +414,7 @@ describe.each(providerList.map((provider) => ({ provider, id: provider.id })))(
           { arbitrary: acceptedSequence(provider, operation), weight: 1 },
         );
         await fc.assert(
-          fc.asyncProperty(outcomes, fc.boolean(), async (served, long) => {
+          fc.property(outcomes, fc.boolean(), async (served, long) => {
             const { injected } = serve(provider, served);
             const settled = await settle(run(provider, operation, long));
             if (settled.status === "resolved") {

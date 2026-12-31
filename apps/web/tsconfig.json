@@ -11,7 +11,8 @@
     "noEmit": true,
     "isolatedModules": true,
     "allowImportingTsExtensions": true,
-    "types": ["astro/client", "bun"]
+    "types": ["astro/client", "bun"],
+    "jsx": "preserve"
   },
   "include": [
     "src/**/*.ts",
@@ -19,5 +20,11 @@
     "scripts/**/*.mts",
     "tests/**/*.ts",
     "astro.config.mts"
+  ],
+  "contentMappers": [
+    {
+      "package": "@astrojs/ts-content-mapper",
+      "extensions": [".astro"]
+    }
   ]
 }

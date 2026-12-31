@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { isRecord } from "@/lib/messaging/record";
@@ -361,8 +361,8 @@ describe("step 1: v1 -> v2", () => {
     expect(result.providersWithCredentials).toEqual(["polly", "azure"]);
   });
 
-  it("arbitrary v1 blobs: the output strict-parses and every credentialed provider keeps an entry", () => {
-    fc.assert(
+  it("arbitrary v1 blobs: the output strict-parses and every credentialed provider keeps an entry", async () => {
+    await fc.assert(
       fc.property(settingsV1, (blob) => {
         const upgraded = perProviderCredentials.up(blob);
         const parsed = SettingsSchema.parse(upgraded);
@@ -523,8 +523,8 @@ function expectReshaped(blob: Record<string, unknown>, upgraded: Record<string, 
 }
 
 describe("step 1 reshapes and never validates", () => {
-  it("any v1 blob with corrupt or missing fields: each stored value reaches its v2 slot as it is, an absent one stays absent, and the output is stable", () => {
-    fc.assert(
+  it("any v1 blob with corrupt or missing fields: each stored value reaches its v2 slot as it is, an absent one stays absent, and the output is stable", async () => {
+    await fc.assert(
       fc.property(corruptSettingsV1, (candidate) => {
         const blob = deepFreeze(candidate);
         const upgraded = asRecord(perProviderCredentials.up(blob));

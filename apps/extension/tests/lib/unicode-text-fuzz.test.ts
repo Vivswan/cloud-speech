@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   chunkSSML,
@@ -94,8 +94,8 @@ function checkChunks(
 }
 
 describe("chunkText over unicode", () => {
-  it("keeps every non-whitespace character once, in order, under a code-unit limit", () => {
-    fc.assert(
+  it("keeps every non-whitespace character once, in order, under a code-unit limit", async () => {
+    await fc.assert(
       fc.property(providerText, charLimit, (text, limit) => {
         checkChunks(text, chunkText(text, limit), limit, (chunk) => chunk.length);
       }),
@@ -103,8 +103,8 @@ describe("chunkText over unicode", () => {
     );
   });
 
-  it("keeps every non-whitespace character once, in order, under a UTF-8 byte limit", () => {
-    fc.assert(
+  it("keeps every non-whitespace character once, in order, under a UTF-8 byte limit", async () => {
+    await fc.assert(
       fc.property(providerText, byteLimit, (text, limit) => {
         checkChunks(text, chunkText(text, limit, utf8ByteLength), limit, utf8ByteLength);
       }),
@@ -112,11 +112,11 @@ describe("chunkText over unicode", () => {
     );
   });
 
-  it("splits one unbroken word of astral, CJK and combining characters without losing any", () => {
+  it("splits one unbroken word of astral, CJK and combining characters without losing any", async () => {
     const word = fc
       .oneof(longWord, astralText, combiningClusters, joinerText)
       .map(sanitizeTextForSSML);
-    fc.assert(
+    await fc.assert(
       fc.property(word, charLimit, fc.boolean(), (text, limit, bytes) => {
         const sizeOf = bytes ? utf8ByteLength : (chunk: string) => chunk.length;
         checkChunks(text, chunkText(text, limit, sizeOf), limit, sizeOf);
@@ -175,8 +175,8 @@ const ssmlDocument: fc.Arbitrary<string> = fc
 const ssmlLimit = fc.integer({ min: 60, max: 400 });
 
 describe("chunkSSML over unicode", () => {
-  it("emits well-formed <speak> chunks within the limit whose text content is the input's", () => {
-    fc.assert(
+  it("emits well-formed <speak> chunks within the limit whose text content is the input's", async () => {
+    await fc.assert(
       fc.property(ssmlDocument, ssmlLimit, (document, limit) => {
         const source = checkXml(document);
         if (!source.ok) throw new Error(`generator produced malformed SSML: ${source.reason}`);
@@ -226,8 +226,8 @@ const azureVoice = fc.constantFrom(
 const language = fc.option(fc.constantFrom("en-US", "hi-IN", "zh-TW"), { nil: undefined });
 
 describe("escapeXml and the SSML builders over unicode", () => {
-  it("escapeXml yields text whose XML text content is the input", () => {
-    fc.assert(
+  it("escapeXml yields text whose XML text content is the input", async () => {
+    await fc.assert(
       fc.property(xmlSafeText, (text) => {
         const parsed = checkXml(`<speak>${escapeXml(text)}</speak>`);
         if (!parsed.ok) throw new Error(parsed.reason);
@@ -237,8 +237,8 @@ describe("escapeXml and the SSML builders over unicode", () => {
     );
   });
 
-  it("stripSsmlTags inverts wrapping plain text in escaped SSML, up to whitespace collapsing", () => {
-    fc.assert(
+  it("stripSsmlTags inverts wrapping plain text in escaped SSML, up to whitespace collapsing", async () => {
+    await fc.assert(
       fc.property(xmlSafeText, (text) => {
         expect(stripSsmlTags(`<speak>${escapeXml(text)}</speak>`)).toBe(
           text.replace(/\s+/g, " ").trim(),
@@ -248,8 +248,8 @@ describe("escapeXml and the SSML builders over unicode", () => {
     );
   });
 
-  it("Azure buildSsml: well-formed, the input as text content, for plain text", () => {
-    fc.assert(
+  it("Azure buildSsml: well-formed, the input as text content, for plain text", async () => {
+    await fc.assert(
       fc.property(
         xmlSafeText.filter((text) => !isSSML(text)),
         azureVoice,
@@ -268,8 +268,8 @@ describe("escapeXml and the SSML builders over unicode", () => {
     );
   });
 
-  it("Azure buildSsml: keeps the text content of an SSML input", () => {
-    fc.assert(
+  it("Azure buildSsml: keeps the text content of an SSML input", async () => {
+    await fc.assert(
       fc.property(ssmlDocument, azureVoice, prosody, (ssml, voiceId, ranges) => {
         const source = checkXml(ssml);
         if (!source.ok) throw new Error(source.reason);
@@ -281,9 +281,9 @@ describe("escapeXml and the SSML builders over unicode", () => {
     );
   });
 
-  it("Polly buildSsml: null for engines without SSML, else well-formed with the input as text content", () => {
+  it("Polly buildSsml: null for engines without SSML, else well-formed with the input as text content", async () => {
     const model = fc.constantFrom("standard", "neural", "generative", "long-form");
-    fc.assert(
+    await fc.assert(
       fc.property(
         xmlSafeText.filter((text) => !isSSML(text)),
         model,
@@ -308,8 +308,8 @@ describe("escapeXml and the SSML builders over unicode", () => {
     );
   });
 
-  it("Polly buildSsml: keeps the text content of an SSML input", () => {
-    fc.assert(
+  it("Polly buildSsml: keeps the text content of an SSML input", async () => {
+    await fc.assert(
       fc.property(
         ssmlDocument,
         fc.constantFrom("standard", "neural"),

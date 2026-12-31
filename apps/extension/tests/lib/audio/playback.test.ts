@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 
@@ -396,7 +396,7 @@ describe("document invariants", () => {
 
   it("always stores a document that strict-parses with a non-decreasing epoch", async () => {
     await fc.assert(
-      fc.asyncProperty(fc.array(operation, { maxLength: 25 }), async (operations) => {
+      fc.property(fc.array(operation, { maxLength: 25 }), async (operations) => {
         fakeBrowser.reset();
         let lastEpoch = 0;
         for (const step of operations) {

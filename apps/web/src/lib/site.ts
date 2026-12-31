@@ -10,12 +10,7 @@ import { chars, freeTier } from "./pricing";
 /** Nav.astro's data-nav values and the `active` prop draw from this union, so a stale id is a type error,
  *  not a never-highlighted entry. */
 export type NavPage =
-  | ProviderId
-  | "local"
-  | "walkthrough"
-  | "pricing"
-  | "troubleshooting"
-  | "privacy";
+  ProviderId | "local" | "walkthrough" | "pricing" | "troubleshooting" | "privacy";
 
 /** Display forms of the same SHORTCUTS the manifest builds its suggested_key from. */
 export const shortcuts = {

@@ -9,7 +9,7 @@
     "build": "bun scripts/check-page-locales.mts && astro build && bun scripts/check-links.mts && bun scripts/check-theme-init.mts",
     "preview": "astro preview",
     "test": "bun test",
-    "typecheck": "astro check && tsc --noEmit"
+    "typecheck": "tsc --noEmit --runExternalCode"
   },
   "dependencies": {
     "@cloud-speech/constants": "workspace:*",
@@ -17,8 +17,8 @@
     "@cloud-speech/ui-tokens": "workspace:*"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.12",
     "@astrojs/sitemap": "^3.7.8",
+    "@astrojs/ts-content-mapper": "^0.2.1",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@fontsource/inter": "^5.3.2",
     "@tailwindcss/vite": "^4.3.5",

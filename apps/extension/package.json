@@ -55,7 +55,7 @@
   },
   "devDependencies": {
     "@cloud-speech/store-screenshots": "workspace:*",
-    "@playwright/test": "^1.66.1",
+    "@playwright/test": "~1.65.1",
     "@rgrove/parse-xml": "^5.2.0",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { isXmlIllegalCodePoint } from "./xml";
 
 // Text arbitraries for the chunking and SSML properties: the shapes a UTF-16 code-unit splitter gets wrong (astral code

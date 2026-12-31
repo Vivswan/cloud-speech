@@ -63,6 +63,8 @@ export async function launchExtensionOn(
   };
 
   try {
+    // `@playwright/test` is held at 1.65 (package.json): 1.66.1 bundles Chromium 161, whose extension service worker leaves
+    // an aborted fetch's connection open, so the superseded-read scenario never sees its cancel reach the fake server.
     const launched = await chromium.launchPersistentContext(userDataDir, {
       channel: "chromium",
       // Extensions require the NEW headless mode (Playwright's chromium channel).
