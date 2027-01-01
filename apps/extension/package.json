@@ -21,7 +21,7 @@
   "author": "Vivswan Shah",
   "license": "SEE LICENSE IN LICENSE.md",
   "dependencies": {
-    "@aws-sdk/client-polly": "^3.1196.0",
+    "@aws-sdk/client-polly": "^3.1197.0",
     "@cloud-speech/constants": "workspace:*",
     "@cloud-speech/ui-tokens": "workspace:*",
     "@fontsource/ibm-plex-mono": "^5.3.2",
@@ -55,7 +55,7 @@
   },
   "devDependencies": {
     "@cloud-speech/store-screenshots": "workspace:*",
-    "@playwright/test": "~1.65.1",
+    "@playwright/test": "~1.66.1",
     "@rgrove/parse-xml": "^5.2.0",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
@@ -75,7 +75,7 @@
     "fast-check": "^5.0.1",
     "happy-dom": "^21.0.4",
     "markdown-table": "^3.1.0",
-    "memoize": "^11.0.0",
+    "memoize": "^12.0.0",
     "mp3-dummy": "^1.1.0",
     "pretty-bytes": "^7.2.0",
     "selenium-webdriver": "^4.55.0",
